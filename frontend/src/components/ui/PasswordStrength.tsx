@@ -9,12 +9,6 @@ interface PasswordStrengthProps {
   className?: string;
 }
 
-const BAR_TONES = {
-  rose: 'bg-gradient-to-r from-rose-500 to-red-500',
-  amber: 'bg-gradient-to-r from-amber-400 to-orange-500',
-  emerald: 'bg-gradient-to-r from-emerald-500 to-teal-500',
-} as const;
-
 const TEXT_TONES = {
   rose: 'text-rose-600 dark:text-rose-400',
   amber: 'text-amber-600 dark:text-amber-400',
@@ -36,20 +30,6 @@ export default function PasswordStrength({ value, always = false, className }: P
         <span className={cn('text-[11px] font-black', TEXT_TONES[evaluation.tone])}>
           {evaluation.label} · {evaluation.met}/{evaluation.total}
         </span>
-      </div>
-
-      <div
-        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
-        role="progressbar"
-        aria-label="Seguridad de la contraseña"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={evaluation.percent}
-      >
-        <div
-          className={cn('h-full rounded-full transition-all duration-300', BAR_TONES[evaluation.tone])}
-          style={{ width: `${Math.max(6, evaluation.percent)}%` }}
-        />
       </div>
 
       <ul className="mt-2.5 grid grid-cols-1 gap-1 sm:grid-cols-2">

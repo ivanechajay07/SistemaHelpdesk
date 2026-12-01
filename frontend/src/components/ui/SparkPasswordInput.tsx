@@ -99,7 +99,6 @@ export default function SparkPasswordInput({
   };
 
   const evaluation = evaluatePassword(value);
-  const percent = Math.min(value.length, maxLength) / maxLength * 100;
   const inputClass = `${(className || BASE_CLASS).replace(/\bpr-\d+\b/g, '').trim()} pr-11`;
 
   return (
@@ -159,12 +158,16 @@ export default function SparkPasswordInput({
       </div>
 
       {showBar && (
-        <div className="spark-bar" aria-hidden="true">
-          <span
-            className={`spark-bar-fill spark-bar-fill--${evaluation.tone}`}
-            data-full={value.length >= maxLength ? 'true' : 'false'}
-            style={{ width: `${percent}%` }}
-          />
+        <div className="spark-blocks" data-complete={evaluation.valid ? 'true' : 'false'} aria-hidden="true">
+          {evaluation.rules.map(({ rule, ok }) => (
+            <span
+              key={rule.id}
+              className="spark-block"
+              data-met={ok ? 'true' : 'false'}
+            >
+              <span className="spark-block-fill" />
+            </span>
+          ))}
         </div>
       )}
     </div>
