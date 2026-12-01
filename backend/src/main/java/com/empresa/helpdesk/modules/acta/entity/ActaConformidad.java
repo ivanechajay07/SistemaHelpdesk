@@ -2,6 +2,7 @@ package com.empresa.helpdesk.modules.acta.entity;
 
 import com.empresa.helpdesk.modules.ticket.entity.Ticket;
 import com.empresa.helpdesk.modules.user.entity.User;
+import com.empresa.helpdesk.modules.acta.enums.ActaEstado;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,11 +41,15 @@ public class ActaConformidad {
     @Column(name = "foto_data", columnDefinition = "TEXT")
     private String fotoData;
 
-    @Column(name = "firma_solicitante", columnDefinition = "TEXT", nullable = false)
+    @Column(name = "firma_solicitante", columnDefinition = "TEXT")
     private String firmaSolicitante;
 
     @Column(name = "firma_tecnico", columnDefinition = "TEXT", nullable = false)
     private String firmaTecnico;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_acta", nullable = false, length = 30)
+    private ActaEstado estadoActa;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "creado_por_id", nullable = false)

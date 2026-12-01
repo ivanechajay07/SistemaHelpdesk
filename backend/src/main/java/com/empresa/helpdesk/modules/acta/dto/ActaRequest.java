@@ -21,7 +21,6 @@ public class ActaRequest {
     @Size(max = 6_000_000, message = "La foto de evidencia es demasiado grande")
     private String fotoData;
 
-    @NotBlank(message = "La firma del solicitante es obligatoria")
     @Size(max = 2_000_000, message = "La firma del solicitante es demasiado grande")
     private String firmaSolicitante;
 

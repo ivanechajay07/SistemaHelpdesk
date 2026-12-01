@@ -1,5 +1,6 @@
 package com.empresa.helpdesk.modules.acta.controller;
 
+import com.empresa.helpdesk.modules.acta.dto.ActaFirmaRequest;
 import com.empresa.helpdesk.modules.acta.dto.ActaRequest;
 import com.empresa.helpdesk.modules.acta.dto.ActaResponse;
 import com.empresa.helpdesk.modules.acta.service.ActaService;
@@ -40,5 +41,13 @@ public class ActaController {
     public ResponseEntity<ActaResponse> createActa(@PathVariable Long ticketId,
                                                    @Valid @RequestBody ActaRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(actaService.createActa(ticketId, request));
+    }
+
+    @PostMapping("/tickets/{ticketId}/acta/firmar")
+    @Operation(summary = "Firmar el acta como solicitante",
+            description = "El cliente firma el acta guardada por el técnico y queda completada")
+    public ResponseEntity<ActaResponse> firmarActa(@PathVariable Long ticketId,
+                                                   @Valid @RequestBody ActaFirmaRequest request) {
+        return ResponseEntity.ok(actaService.firmarActa(ticketId, request));
     }
 }

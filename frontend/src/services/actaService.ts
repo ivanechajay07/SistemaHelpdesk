@@ -10,4 +10,7 @@ export const actaService = {
 
   create: (ticketId: number | string, payload: Record<string, unknown>) =>
     api.post(`/tickets/${ticketId}/acta`, payload),
+
+  firmar: (ticketId: number | string, firmaSolicitante: string) =>
+    api.post(`/tickets/${ticketId}/acta/firmar`, { firmaSolicitante }),
 };
