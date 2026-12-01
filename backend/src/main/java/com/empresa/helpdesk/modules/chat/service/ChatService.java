@@ -137,6 +137,35 @@ public class ChatService {
                 .collect(Collectors.toList());
     }
 
+    /** Últimos mensajes de todos los tickets del usuario (panel del encabezado). */
+    @Transactional(readOnly = true)
+    public List<com.empresa.helpdesk.modules.chat.dto.RecentMessageResponse> recientes() {
+        User currentUser = getCurrentUser();
+        return messageRepository
+                .findRecientesParaUsuario(currentUser.getId(),
+                        org.springframework.data.domain.PageRequest.of(0, 20))
+                .stream()
+                .map(this::mapToRecent)
+                .collect(Collectors.toList());
+    }
+
+    private com.empresa.helpdesk.modules.chat.dto.RecentMessageResponse mapToRecent(Message message) {
+        Ticket ticket = message.getTicket();
+        return com.empresa.helpdesk.modules.chat.dto.RecentMessageResponse.builder()
+                .mensajeId(message.getId())
+                .ticketId(ticket.getId())
+                .ticketCodigo(ticket.getCodigo())
+                .ticketTitulo(ticket.getTitulo())
+                .remitenteId(message.getRemitente().getId())
+                .remitenteNombre(nombreCompleto(message.getRemitente()))
+                .contenido(message.getContenido())
+                .fechaEnvio(message.getFechaEnvio())
+                .adjuntoUrl(message.getAdjunto() != null
+                        ? attachmentLinkService.toPublicUrl(message.getAdjunto().getUrlArchivo())
+                        : null)
+                .build();
+    }
+
     @Transactional
     public Map<String, Object> marcarLeidos(Long ticketId) {
         User currentUser = getCurrentUser();

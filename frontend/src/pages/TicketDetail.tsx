@@ -57,6 +57,7 @@ export default function TicketDetail() {
   const linkDialogPanelRef = useDialogA11y(showLinkDialog, () => setShowLinkDialog(false));
   const stompClient = useRef<Client | null>(null);
   const primeraConexion = useRef(true);
+  const ticketRef = useRef<Ticket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
@@ -178,6 +179,20 @@ export default function TicketDetail() {
               ? prev
               : ordenarMensajes([...prev, receivedMessage])
           );
+
+          // Reflejar en el panel de chat también los mensajes propios.
+          if (receivedMessage.remitenteId === user?.id) {
+            useChatNotificationsStore.getState().registrarMensajeEnviado({
+              mensajeId: receivedMessage.id,
+              ticketId: Number(id),
+              ticketCodigo: ticketRef.current?.codigo,
+              ticketTitulo: ticketRef.current?.titulo,
+              remitenteNombre: receivedMessage.remitenteNombre,
+              contenido: receivedMessage.contenido,
+              fechaEnvio: receivedMessage.fechaEnvio,
+              adjuntoUrl: receivedMessage.adjuntoUrl,
+            });
+          }
           if (receivedMessage.remitenteId !== user?.id) {
             if (document.visibilityState === 'visible') {
               markAsRead();
@@ -290,6 +305,10 @@ export default function TicketDetail() {
   }, [messages]);
 
   useEffect(() => {
+    ticketRef.current = ticket;
+  }, [ticket]);
+
+  useEffect(() => {
     if (!showEmojiPicker) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target as Node)) {
@@ -323,6 +342,16 @@ export default function TicketDetail() {
           setMessages((prev) =>
             prev.some((m) => m.id === data.id) ? prev : ordenarMensajes([...prev, data]),
           );
+          useChatNotificationsStore.getState().registrarMensajeEnviado({
+            mensajeId: data.id,
+            ticketId: Number(id),
+            ticketCodigo: ticket?.codigo,
+            ticketTitulo: ticket?.titulo,
+            remitenteNombre: data.remitenteNombre,
+            contenido: data.contenido,
+            fechaEnvio: data.fechaEnvio,
+            adjuntoUrl: data.adjuntoUrl,
+          });
         })
         .catch((err: any) => {
           toast({

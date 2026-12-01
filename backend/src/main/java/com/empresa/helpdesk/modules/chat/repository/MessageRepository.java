@@ -5,8 +5,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.repository.query.Param;import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,8 +14,18 @@ import java.util.List;
 public interface MessageRepository extends JpaRepository<Message, Long> {
 
     // Carga remitente y adjunto en la misma consulta (evita N+1 al mapear el historial)
-    @EntityGraph(attributePaths = {"remitente", "adjunto"})
+    @EntityGraph(attributePaths = {"remitente", "adjunto", "ticket"})
     List<Message> findByTicketIdOrderByFechaEnvioAsc(Long ticketId);
+
+    /** Últimos mensajes de los tickets donde el usuario es solicitante o técnico. */
+    @EntityGraph(attributePaths = {"remitente", "adjunto", "ticket"})
+    @Query("""
+        SELECT m FROM Message m
+        WHERE m.ticket.solicitante.id = :userId
+           OR m.ticket.tecnico.id = :userId
+        ORDER BY m.fechaEnvio DESC
+        """)
+    List<Message> findRecientesParaUsuario(@Param("userId") Long userId, org.springframework.data.domain.Pageable pageable);
 
     // Mensajes de un ticket que el destinatario (cualquiera que no sea el remitente) aún no ha leído
     List<Message> findByTicketIdAndLeidoFalseAndRemitenteIdNot(Long ticketId, Long remitenteId);

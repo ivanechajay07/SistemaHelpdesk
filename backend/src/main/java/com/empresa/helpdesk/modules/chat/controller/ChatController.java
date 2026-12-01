@@ -74,6 +74,12 @@ public class ChatController {
         return ResponseEntity.ok(chatService.marcarLeidos(ticketId));
     }
 
+    @GetMapping("/api/v1/chat/recent")
+    @Operation(summary = "Últimos mensajes del usuario para el panel de chat")
+    public ResponseEntity<List<com.empresa.helpdesk.modules.chat.dto.RecentMessageResponse>> getRecentMessages() {
+        return ResponseEntity.ok(chatService.recientes());
+    }
+
     @GetMapping("/api/v1/chat/unread-counts")
     @Operation(summary = "Conteo de mensajes no leídos por ticket para el usuario actual")
     public ResponseEntity<UnreadCountResponse> getUnreadCounts() {

@@ -166,6 +166,7 @@ export default function DashboardLayout() {
     connect,
     disconnect,
     fetchUnreadCounts: fetchChatUnread,
+    fetchRecent: fetchRecentChats,
     clearTicketUnread,
   } = useChatNotificationsStore();
   const { isDark, toggleTheme } = useThemeStore();
@@ -1163,7 +1164,10 @@ export default function DashboardLayout() {
                 onClick={() => {
                   const next = !chatOpen;
                   setChatOpen(next);
-                  if (next) fetchChatUnread();
+                  if (next) {
+                    fetchChatUnread();
+                    void fetchRecentChats();
+                  }
                 }}
                 title="Mensajes de chat"
                 className={`relative p-2.5 rounded-xl transition-all ${
