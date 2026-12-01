@@ -21,6 +21,7 @@ interface ActaListItem {
   tecnicoNombre: string;
   creadoPorNombre: string;
   fechaCreacion: string;
+  estadoActa: 'PENDIENTE_FIRMA' | 'COMPLETADA' | null;
 }
 
 const formatDate = (iso?: string | null): string => {
@@ -36,10 +37,10 @@ const formatDate = (iso?: string | null): string => {
   }
 };
 
-const getStatusColor = (status: string): string => {
-  switch (status) {
-    case 'RESUELTO': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400';
-    case 'CERRADO': return 'bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400';
+const getFirmaColor = (estado?: string | null): string => {
+  switch (estado) {
+    case 'COMPLETADA': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400';
+    case 'PENDIENTE_FIRMA': return 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400';
     default: return 'bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400';
   }
 };
@@ -102,7 +103,7 @@ export default function ActasConformidad() {
         icon={ClipboardCheck}
         eyebrow="Tickets"
         title="Actas de Conformidad"
-        subtitle="Tickets con acta firmada por el solicitante y el técnico responsable."
+        subtitle="Actas guardadas por el técnico y firmadas por el solicitante."
         gradient="from-emerald-600 via-teal-600 to-slate-800"
       >
         <div className="relative w-full sm:w-[300px]">
@@ -153,12 +154,12 @@ export default function ActasConformidad() {
             render: (item) => <span className="text-slate-500 dark:text-slate-400">{formatDate(item.fecha)}</span>,
           },
           {
-            key: 'estado',
-            header: 'Estado',
-            sortValue: (item) => item.estado || '',
+            key: 'estadoActa',
+            header: 'Firma',
+            sortValue: (item) => item.estadoActa || '',
             render: (item) => (
-              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getStatusColor(item.estado)}`}>
-                {item.estado?.replace('_', ' ')}
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getFirmaColor(item.estadoActa)}`}>
+                {item.estadoActa === 'COMPLETADA' ? 'Completada' : 'Pendiente firma'}
               </span>
             ),
           },
@@ -193,10 +194,10 @@ export default function ActasConformidad() {
         emptyTitle="Sin actas de conformidad"
         emptyDescription={
           actas.length === 0
-            ? 'Aún no hay actas firmadas. Se generan al cerrar tickets resueltos.'
+            ? 'Aún no hay actas. El técnico las guarda al resolver el ticket y el solicitante las firma.'
             : 'No hay actas que coincidan con la búsqueda.'
         }
-        caption="Actas de conformidad firmadas"
+        caption="Actas de conformidad"
         minWidth="900px"
         renderMobileCard={(item) => (
           <div className="space-y-3 p-4">
@@ -205,8 +206,8 @@ export default function ActasConformidad() {
                 <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">{item.codigo}</span>
                 <h3 className="text-sm font-bold leading-snug text-slate-900 dark:text-white">{item.titulo}</h3>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${getStatusColor(item.estado)}`}>
-                {item.estado?.replace('_', ' ')}
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${getFirmaColor(item.estadoActa)}`}>
+                {item.estadoActa === 'COMPLETADA' ? 'Completada' : 'Pendiente firma'}
               </span>
             </div>
             <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">

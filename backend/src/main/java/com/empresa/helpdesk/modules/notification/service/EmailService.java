@@ -282,8 +282,26 @@ public class EmailService {
         sendHtmlEmail(to, "Solución Confirmada por el Cliente: " + ticket.getCodigo(), buildEmail("Solución Confirmada", body));
     }
 
-    // ========== Correos de tareas ==========
+    // ========== Correos de acta de conformidad ==========
 
+    @Async
+    public void sendActaPendienteEmail(String to, Ticket ticket, String tecnicoNombre) {
+        String url = frontendUrl + "/tickets/" + ticket.getId();
+        String card = detailsCard(List.of(
+                new String[]{"Código", safe(ticket.getCodigo())},
+                new String[]{"Título", safe(ticket.getTitulo())},
+                new String[]{"Técnico", safe(tecnicoNombre)}
+        ));
+        String body = greeting(ticket.getSolicitante().getNombre())
+                + paragraph("El técnico guardó el acta de conformidad de su ticket. "
+                        + "Revise la evidencia fotográfica y firme para dar su conformidad.")
+                + card
+                + ctaButton(url, "Revisar y firmar el acta")
+                + note("El acta quedará completa cuando firme. Después podrá descargar el PDF.");
+        sendHtmlEmail(to, "Acta pendiente de firma: " + ticket.getCodigo(), buildEmail("Acta Pendiente de Firma", body));
+    }
+
+    // ========== Correos de tareas ==========
     @Async
     public void sendTaskAssignedEmail(String to, Task task, User tecnico) {
         String creador = task.getCreador() != null

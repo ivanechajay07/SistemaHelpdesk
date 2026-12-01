@@ -25,4 +25,6 @@ public class ActaResponse {
     private String tecnicoNombre;
     private String creadoPorNombre;
     private LocalDateTime fechaCreacion;
+    /** PENDIENTE_FIRMA o COMPLETADA. */
+    private String estadoActa;
 }

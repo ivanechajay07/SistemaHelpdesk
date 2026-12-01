@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
-import { X, Loader2, Camera, Trash2, Download, ClipboardCheck, AlertCircle, CheckCircle2, AlignLeft, MapPin } from 'lucide-react';
+import { X, Loader2, Camera, Trash2, Download, ClipboardCheck, AlertCircle, CheckCircle2, AlignLeft, MapPin, Clock } from 'lucide-react';
 import { actaService } from '../../services/actaService';
+import { useAuthStore } from '../../store/authStore';
 import type { Ticket } from '../../store/ticketStore';
 import SignaturePad from '../ui/SignaturePad';
 import { generarActaPdf } from '../../lib/actaPdf';
@@ -23,6 +24,7 @@ interface ActaResponse {
   tecnicoNombre: string;
   creadoPorNombre: string;
   fechaCreacion: string;
+  estadoActa: 'PENDIENTE_FIRMA' | 'COMPLETADA' | null;
 }
 
 interface ActaModalProps {
@@ -45,6 +47,7 @@ const formatDateLabel = (value?: string | null): string => {
 
 export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
   const toast = useToast();
+  const user = useAuthStore((state) => state.user);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
@@ -59,6 +62,11 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  const esSolicitante = !!user && !!ticket && ticket.usuarioId === user.id;
+  const puedeEditar = !esSolicitante;
+  const completada = existing?.estadoActa === 'COMPLETADA';
+  const pendienteFirma = existing?.estadoActa === 'PENDIENTE_FIRMA';
 
   useEffect(() => {
     if (!isOpen || !ticket) return;
@@ -75,7 +83,15 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
     actaService
       .getByTicket(ticket.id)
       .then(({ data }) => {
-        if (active) setExisting(data);
+        if (!active) return;
+        setExisting(data);
+        if (data) {
+          setFecha((data.fecha || '').slice(0, 10) || new Date().toISOString().slice(0, 10));
+          setTrabajosRealizados(data.trabajosRealizados || '');
+          setObservaciones(data.observaciones || '');
+          setFotoData(data.fotoData || null);
+          setFirmaTecnico(data.firmaTecnico || null);
+        }
       })
       .catch(() => {
         // 404: aún no existe acta -> modo formulario
@@ -87,6 +103,18 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
       active = false;
     };
   }, [isOpen, ticket]);
+
+  // El solicitante ve el acta sincronizada mientras espera la firma.
+  useEffect(() => {
+    if (!isOpen || !ticket || !esSolicitante || completada) return;
+    const interval = window.setInterval(() => {
+      actaService
+        .getByTicket(ticket.id)
+        .then(({ data }) => setExisting(data))
+        .catch(() => {});
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [isOpen, ticket, esSolicitante, completada]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -122,7 +150,6 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
     if (!fecha) next.fecha = 'La fecha es requerida';
     if (!trabajosRealizados.trim()) next.trabajosRealizados = 'Describe los trabajos realizados';
     else if (trabajosRealizados.trim().length < 10) next.trabajosRealizados = 'Mínimo 10 caracteres';
-    if (!firmaSolicitante) next.firmaSolicitante = 'El solicitante debe firmar';
     if (!firmaTecnico) next.firmaTecnico = 'El técnico responsable debe firmar';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -131,6 +158,14 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
   const downloadActa = useCallback(
     async (acta: ActaResponse) => {
       if (!ticket) return;
+      if (acta.estadoActa !== 'COMPLETADA' || !acta.firmaSolicitante) {
+        toast({
+          variant: 'warning',
+          title: 'Acta pendiente',
+          message: 'El solicitante aún debe firmar para poder generar el PDF.',
+        });
+        return;
+      }
       setDownloading(true);
       try {
         const doc = await generarActaPdf({
@@ -152,7 +187,7 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
     [ticket, toast]
   );
 
-  const handleFinalizar = async (e: React.FormEvent) => {
+  const handleGuardarTecnico = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ticket || !validate()) return;
     setSubmitting(true);
@@ -162,22 +197,46 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
         trabajosRealizados,
         observaciones,
         fotoData,
-        firmaSolicitante,
         firmaTecnico,
       });
       setExisting(data);
       toast({
         variant: 'success',
-        title: 'Acta registrada',
-        message: `El acta de conformidad de ${ticket.codigo} se guardó correctamente.`,
+        title: 'Acta guardada',
+        message: `Se notificó al solicitante de ${ticket.codigo} para que firme y dé conformidad.`,
       });
-      await downloadActa(data);
     } catch (err: any) {
       console.error(err);
       toast({
         variant: 'error',
         title: 'Error al guardar el acta',
-        message: err.response?.data?.message || 'No se pudo registrar el acta.',
+        message: err.response?.data?.message || 'No se pudo guardar el acta.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFirmarCliente = async () => {
+    if (!ticket) return;
+    if (!firmaSolicitante) {
+      setErrors({ firmaSolicitante: 'Firma para confirmar el acta' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { data } = await actaService.firmar(ticket.id, firmaSolicitante);
+      setExisting(data);
+      toast({
+        variant: 'success',
+        title: 'Acta confirmada',
+        message: 'Tu firma quedó registrada. El acta de conformidad está completa.',
+      });
+    } catch (err: any) {
+      toast({
+        variant: 'error',
+        title: 'No se pudo firmar',
+        message: err.response?.data?.message || 'Inténtalo nuevamente.',
       });
     } finally {
       setSubmitting(false);
@@ -227,68 +286,15 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
           <div className="flex-1 flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
           </div>
-        ) : existing ? (
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 p-3">
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Fecha de conformidad</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{formatDateLabel(existing.fecha)}</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 p-3">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Generada por</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{existing.creadoPorNombre}</p>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Trabajos realizados</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{existing.trabajosRealizados}</p>
-            </div>
-
-            {existing.observaciones && (
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Observaciones</p>
-                <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{existing.observaciones}</p>
+        ) : puedeEditar && !completada ? (
+          <form onSubmit={handleGuardarTecnico} className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            {pendienteFirma && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 p-3 text-xs font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+                El acta está guardada y esperando la firma del solicitante. Puedes actualizarla y volver a notificar.
               </div>
             )}
 
-            {existing.fotoData && (
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Evidencia fotográfica</p>
-                <img
-                  src={existing.fotoData}
-                  alt="Evidencia del trabajo"
-                  className="w-full max-h-60 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50"
-                />
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <SignaturePad label="Firma del solicitante" defaultValue={existing.firmaSolicitante} disabled />
-              <SignaturePad label="Firma del técnico responsable" defaultValue={existing.firmaTecnico} disabled />
-            </div>
-
-            <div className="pt-3 flex justify-end gap-3 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95"
-              >
-                Cerrar
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadActa(existing)}
-                disabled={downloading}
-                className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 rounded-xl transition-all shadow-md shadow-emerald-500/25 flex items-center gap-2 active:scale-95"
-              >
-                {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                {downloading ? 'Generando...' : 'Descargar PDF'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleFinalizar} className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
             {errors.fotoData && (
               <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-sm font-medium">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -374,11 +380,11 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
             </div>
 
             <div className="space-y-4">
-              <SignaturePad label="Firma del solicitante" onChange={setFirmaSolicitante} />
-              {errors.firmaSolicitante && (
-                <p className="text-red-500 text-xs -mt-2">{errors.firmaSolicitante}</p>
-              )}
-              <SignaturePad label="Firma del técnico responsable" onChange={setFirmaTecnico} />
+              <SignaturePad
+                label="Firma del técnico responsable"
+                defaultValue={firmaTecnico}
+                onChange={setFirmaTecnico}
+              />
               {errors.firmaTecnico && <p className="text-red-500 text-xs -mt-2">{errors.firmaTecnico}</p>}
             </div>
 
@@ -396,10 +402,138 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
                 className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 rounded-xl transition-all shadow-md shadow-emerald-500/25 flex items-center gap-2 active:scale-95"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                {submitting ? 'Guardando...' : 'Finalizar y Generar PDF'}
+                {submitting
+                  ? 'Guardando...'
+                  : existing
+                    ? 'Actualizar y notificar'
+                    : 'Guardar y notificar al solicitante'}
               </button>
             </div>
           </form>
+        ) : existing ? (
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            {pendienteFirma && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 p-3 text-xs font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+                Pendiente de la firma del solicitante.
+              </div>
+            )}
+            {completada && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                Acta confirmada por el solicitante.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 p-3">
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Fecha de conformidad</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{formatDateLabel(existing.fecha)}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 p-3">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Generada por</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{existing.creadoPorNombre}</p>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Trabajos realizados</p>
+              <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{existing.trabajosRealizados}</p>
+            </div>
+
+            {existing.observaciones && (
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Observaciones</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{existing.observaciones}</p>
+              </div>
+            )}
+
+            {existing.fotoData && (
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Evidencia fotográfica</p>
+                <img
+                  src={existing.fotoData}
+                  alt="Evidencia del trabajo"
+                  className="w-full max-h-60 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {existing.firmaSolicitante ? (
+                <SignaturePad label="Firma del solicitante" defaultValue={existing.firmaSolicitante} disabled />
+              ) : (
+                <div className="flex min-h-[150px] items-center justify-center rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400 dark:border-slate-600 dark:text-slate-500">
+                  El solicitante aún no ha firmado
+                </div>
+              )}
+              <SignaturePad label="Firma del técnico responsable" defaultValue={existing.firmaTecnico} disabled />
+            </div>
+
+            {pendienteFirma && esSolicitante && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+                <div>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Firma para dar conformidad</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Revisa la evidencia y los trabajos. Al firmar, el acta quedará completa.
+                  </p>
+                </div>
+                <SignaturePad label="Tu firma (solicitante)" onChange={setFirmaSolicitante} />
+                {errors.firmaSolicitante && <p className="text-red-500 text-xs">{errors.firmaSolicitante}</p>}
+                <button
+                  type="button"
+                  onClick={handleFirmarCliente}
+                  disabled={submitting}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  {submitting ? 'Firmando...' : 'Firmar y confirmar'}
+                </button>
+              </div>
+            )}
+
+            <div className="pt-3 flex justify-end gap-3 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors active:scale-95"
+              >
+                Cerrar
+              </button>
+              {completada ? (
+                <button
+                  type="button"
+                  onClick={() => downloadActa(existing)}
+                  disabled={downloading}
+                  className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 rounded-xl transition-all shadow-md shadow-emerald-500/25 flex items-center gap-2 active:scale-95"
+                >
+                  {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  {downloading ? 'Generando...' : 'Descargar PDF'}
+                </button>
+              ) : (
+                <span className="self-center text-xs font-semibold text-slate-400">
+                  {esSolicitante ? 'Firma arriba para completar el acta.' : 'Esperando la firma del solicitante.'}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+              <Clock className="h-7 w-7" />
+            </div>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">El acta aún no está disponible</p>
+            <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
+              El técnico debe guardar el acta de conformidad. Cuando lo haga, recibirás una notificación para firmar.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Cerrar
+            </button>
+          </div>
         )}
       </div>
     </div>
