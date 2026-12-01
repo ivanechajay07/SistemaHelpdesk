@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import PasswordStrength from '../components/ui/PasswordStrength';
+import CodeInput, { type CodeStatus } from '../components/ui/CodeInput';
 import { QRCodeSVG } from 'qrcode.react';
 import { passwordError } from '../lib/passwordPolicy';
 import {
@@ -82,6 +83,10 @@ export default function Login() {
   const [mfaSetupCode, setMfaSetupCode] = useState('');
   const [mfaSetupError, setMfaSetupError] = useState('');
   const [mfaSetupLoading, setMfaSetupLoading] = useState(false);
+  const [mfaStatus, setMfaStatus] = useState<CodeStatus>('idle');
+  const [mfaSetupStatus, setMfaSetupStatus] = useState<CodeStatus>('idle');
+  const verificandoMfaRef = useRef(false);
+  const verificandoSetupRef = useRef(false);
 
   // Finaliza la sesión con los datos devueltos por el backend (login o verificación 2FA)
   const finalizeLogin = (data: any) => {
@@ -106,32 +111,55 @@ export default function Login() {
       }, 1100);
   };
 
-  const handleVerifyMfa = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const verificarMfa = async (codigo: string) => {
+    if (verificandoMfaRef.current || mfaStatus === 'success' || codigo.length !== 6) return;
+    verificandoMfaRef.current = true;
     setMfaError('');
     setMfaLoading(true);
     try {
-      const { data } = await authService.verifyMfa(mfaToken, mfaCode.trim());
-      finalizeLogin(data);
+      const { data } = await authService.verifyMfa(mfaToken, codigo.trim());
+      setMfaStatus('success');
+      // Deja ver el estado "Confirmado" antes de entrar.
+      window.setTimeout(() => finalizeLogin(data), 800);
     } catch (err: any) {
+      setMfaStatus('error');
       setMfaError(err.response?.data?.message || 'Código inválido. Intenta nuevamente.');
+      setMfaCode('');
+      window.setTimeout(() => setMfaStatus('idle'), 900);
     } finally {
+      verificandoMfaRef.current = false;
       setMfaLoading(false);
     }
   };
 
-  const handleCompleteMfaSetup = async (e: React.FormEvent) => {
+  const handleVerifyMfa = (e: React.FormEvent) => {
     e.preventDefault();
+    void verificarMfa(mfaCode);
+  };
+
+  const completarSetup = async (codigo: string) => {
+    if (verificandoSetupRef.current || mfaSetupStatus === 'success' || codigo.length !== 6) return;
+    verificandoSetupRef.current = true;
     setMfaSetupError('');
     setMfaSetupLoading(true);
     try {
-      const { data } = await authService.completeMfaSetup(mfaSetupToken, mfaSetupCode.trim());
-      finalizeLogin(data);
+      const { data } = await authService.completeMfaSetup(mfaSetupToken, codigo.trim());
+      setMfaSetupStatus('success');
+      window.setTimeout(() => finalizeLogin(data), 800);
     } catch (err: any) {
+      setMfaSetupStatus('error');
       setMfaSetupError(err.response?.data?.message || 'Código inválido. Verifica la hora de tu dispositivo.');
+      setMfaSetupCode('');
+      window.setTimeout(() => setMfaSetupStatus('idle'), 900);
     } finally {
+      verificandoSetupRef.current = false;
       setMfaSetupLoading(false);
     }
+  };
+
+  const handleCompleteMfaSetup = (e: React.FormEvent) => {
+    e.preventDefault();
+    void completarSetup(mfaSetupCode);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -144,6 +172,7 @@ export default function Login() {
         setMfaToken(data.mfaToken);
         setMfaCode('');
         setMfaError('');
+        setMfaStatus('idle');
         setView('mfa');
         return;
       }
@@ -153,6 +182,7 @@ export default function Login() {
         setMfaSetupUrl(data.mfaSetupOtpauthUrl);
         setMfaSetupCode('');
         setMfaSetupError('');
+        setMfaSetupStatus('idle');
         setView('mfa-setup');
         return;
       }
@@ -736,34 +766,44 @@ export default function Login() {
 
                   <form onSubmit={handleCompleteMfaSetup} className="mt-5 space-y-4">
                     <div>
-                      <label htmlFor="mfa-setup-code" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Código de Google Authenticator
                       </label>
-                      <input
-                        id="mfa-setup-code"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
+                      <CodeInput
                         value={mfaSetupCode}
-                        onChange={(e) => setMfaSetupCode(e.target.value.replace(/\D/g, ''))}
-                        placeholder="000000"
+                        onChange={(codigo) => {
+                          setMfaSetupCode(codigo);
+                          if (mfaSetupStatus === 'error') setMfaSetupStatus('idle');
+                        }}
+                        status={mfaSetupStatus}
+                        disabled={mfaSetupLoading || mfaSetupStatus === 'success'}
                         autoFocus
-                        className={`${inputCls} text-center font-mono text-lg tracking-[0.45em]`}
+                        onComplete={(codigo) => void completarSetup(codigo)}
+                        ariaLabel="Código de Google Authenticator"
                       />
                     </div>
                     <button
                       type="submit"
-                      disabled={mfaSetupLoading || mfaSetupCode.length !== 6}
-                      className="btn-shine flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/30 transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={mfaSetupLoading || mfaSetupStatus === 'success' || mfaSetupCode.length !== 6}
+                      className={`btn-shine flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
+                        mfaSetupStatus === 'success'
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 shadow-emerald-500/30'
+                          : 'bg-gradient-to-r from-blue-600 to-cyan-500 shadow-blue-500/30'
+                      }`}
                     >
-                      {mfaSetupLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Activando...</> : <><ShieldCheck className="h-4 w-4" /> Activar y entrar</>}
+                      {mfaSetupStatus === 'success' ? (
+                        <><CheckCircle2 className="h-4 w-4 anim-scale-in" aria-hidden="true" /> Confirmado</>
+                      ) : mfaSetupLoading ? (
+                        <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Activando...</>
+                      ) : (
+                        <><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Activar y entrar</>
+                      )}
                     </button>
                   </form>
 
                   <button
                     type="button"
-                    onClick={() => { setView('login'); setMfaSetupError(''); setMfaSetupCode(''); }}
+                    onClick={() => { setView('login'); setMfaSetupError(''); setMfaSetupCode(''); setMfaSetupStatus('idle'); }}
                     className="mt-4 w-full text-center text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                   >
                     Volver al inicio de sesión
@@ -789,35 +829,45 @@ export default function Login() {
                   <form onSubmit={handleVerifyMfa} className="space-y-5">
                     <div>
                       <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Código de verificación</label>
-                      <div className="relative group">
-                        <div className="absolute inset-y-0 left-0 z-10 pl-3.5 flex items-center pointer-events-none">
-                          <ShieldCheck className="h-5 w-5 text-slate-500 dark:text-slate-400 group-focus-within:text-blue-400 transition-colors" />
-                        </div>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          maxLength={6}
-                          value={mfaCode}
-                          onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
-                          className={inputCls + ' tracking-[0.5em] font-mono text-center'}
-                          placeholder="000000"
-                          autoFocus
-                        />
-                      </div>
+                      <CodeInput
+                        value={mfaCode}
+                        onChange={(codigo) => {
+                          setMfaCode(codigo);
+                          if (mfaStatus === 'error') setMfaStatus('idle');
+                        }}
+                        status={mfaStatus}
+                        disabled={mfaLoading || mfaStatus === 'success'}
+                        autoFocus
+                        onComplete={(codigo) => void verificarMfa(codigo)}
+                        ariaLabel="Código de verificación"
+                      />
                     </div>
 
                     <button
                       type="submit"
-                      disabled={mfaLoading || mfaCode.length !== 6}
-                      className="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/30"
+                      disabled={mfaLoading || mfaStatus === 'success' || mfaCode.length !== 6}
+                      className={`w-full py-3 px-4 rounded-xl text-sm font-bold text-white transition-all shadow-lg disabled:cursor-not-allowed ${
+                        mfaStatus === 'success'
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 shadow-emerald-500/30'
+                          : 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-blue-700 shadow-blue-500/30 disabled:opacity-60'
+                      }`}
                     >
-                      {mfaLoading ? 'Verificando...' : 'Verificar e ingresar'}
+                      {mfaStatus === 'success' ? (
+                        <span className="inline-flex items-center justify-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 anim-scale-in" aria-hidden="true" /> Confirmado
+                        </span>
+                      ) : mfaLoading ? (
+                        <span className="inline-flex items-center justify-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Verificando...
+                        </span>
+                      ) : (
+                        'Verificar e ingresar'
+                      )}
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => { setView('login'); setMfaError(''); setMfaCode(''); }}
+                      onClick={() => { setView('login'); setMfaError(''); setMfaCode(''); setMfaStatus('idle'); }}
                       className="w-full text-center text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-medium"
                     >
                       Volver al inicio de sesión
