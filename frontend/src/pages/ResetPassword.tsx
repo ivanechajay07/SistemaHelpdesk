@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import PasswordStrength from '../components/ui/PasswordStrength';
+import SparkPasswordInput from '../components/ui/SparkPasswordInput';
 import { passwordError } from '../lib/passwordPolicy';
-import { Lock, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, ArrowLeft, KeyRound } from 'lucide-react';
+import { Lock, Loader2, CheckCircle2, AlertCircle, ArrowLeft, KeyRound } from 'lucide-react';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -12,7 +13,6 @@ export default function ResetPassword() {
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -109,45 +109,37 @@ export default function ResetPassword() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">Nueva Contraseña</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-slate-500" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  className="block w-full pl-11 pr-11 py-3 border border-slate-700/50 rounded-xl bg-slate-800/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  maxLength={12}
-                  autoComplete="new-password"
-                  autoFocus
-                />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors">
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
+              <SparkPasswordInput
+                value={newPassword}
+                onChange={setNewPassword}
+                className="block w-full pl-11 py-3 border border-slate-700/50 rounded-xl bg-slate-800/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
+                placeholder="••••••••"
+                maxLength={12}
+                autoComplete="new-password"
+                required
+                autoFocus
+                ariaLabel="Nueva contraseña"
+                leftIcon={<Lock className="h-5 w-5 text-slate-500" />}
+                toggleClassName="text-slate-500 hover:text-slate-300"
+              />
               <PasswordStrength value={newPassword} className="border-white/10 bg-white/5" />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">Confirmar Contraseña</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-slate-500" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  className="block w-full pl-11 pr-4 py-3 border border-slate-700/50 rounded-xl bg-slate-800/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  maxLength={12}
-                  autoComplete="new-password"
-                />
-              </div>
+              <SparkPasswordInput
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                className="block w-full pl-11 py-3 border border-slate-700/50 rounded-xl bg-slate-800/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
+                placeholder="••••••••"
+                maxLength={12}
+                autoComplete="new-password"
+                required
+                showBar={false}
+                ariaLabel="Confirmar contraseña"
+                leftIcon={<Lock className="h-5 w-5 text-slate-500" />}
+                toggleClassName="text-slate-500 hover:text-slate-300"
+              />
             </div>
 
             <button

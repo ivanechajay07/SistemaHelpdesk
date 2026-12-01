@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import PasswordStrength from '../components/ui/PasswordStrength';
 import CodeInput, { type CodeStatus } from '../components/ui/CodeInput';
+import SparkPasswordInput from '../components/ui/SparkPasswordInput';
 import { QRCodeSVG } from 'qrcode.react';
 import { passwordError } from '../lib/passwordPolicy';
 import {
@@ -61,7 +62,6 @@ export default function Login() {
   const [regData, setRegData] = useState({
     nombre: '', apellidos: '', email: '', username: '', password: '', confirmPassword: '', telefono: '', direccion: ''
   });
-  const [showRegPassword, setShowRegPassword] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
@@ -1049,35 +1049,32 @@ export default function Login() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Contraseña *</label>
-                        <div className="relative">
-                          <input
-                            type={showRegPassword ? 'text' : 'password'}
-                            required
-                            maxLength={12}
-                            autoComplete="new-password"
-                            value={regData.password}
-                            onChange={(e) => handleRegChange('password', e.target.value)}
-                            className={`${inputRegCls(!!regErrors.password)} pr-10`}
-                            placeholder="••••••••"
-                          />
-                          <button type="button" onClick={() => setShowRegPassword(!showRegPassword)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors" tabIndex={-1}>
-                            {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
+                        <SparkPasswordInput
+                          id="reg-password"
+                          value={regData.password}
+                          onChange={(value) => handleRegChange('password', value)}
+                          className={inputRegCls(!!regErrors.password)}
+                          placeholder="••••••••"
+                          maxLength={12}
+                          autoComplete="new-password"
+                          required
+                          ariaLabel="Contraseña"
+                        />
                         {regErrors.password && <p className="text-red-400 text-xs mt-1">{regErrors.password}</p>}
                         <PasswordStrength value={regData.password} />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Confirmar *</label>
-                        <input
-                          type="password"
-                          required
-                          maxLength={12}
-                          autoComplete="new-password"
+                        <SparkPasswordInput
                           value={regData.confirmPassword}
-                          onChange={(e) => handleRegChange('confirmPassword', e.target.value)}
+                          onChange={(value) => handleRegChange('confirmPassword', value)}
                           className={inputRegCls(!!regErrors.confirmPassword)}
                           placeholder="••••••••"
+                          maxLength={12}
+                          autoComplete="new-password"
+                          required
+                          showBar={false}
+                          ariaLabel="Confirmar contraseña"
                         />
                         {regErrors.confirmPassword && <p className="text-red-400 text-xs mt-1">{regErrors.confirmPassword}</p>}
                       </div>

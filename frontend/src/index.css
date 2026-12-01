@@ -218,6 +218,72 @@ html.dark body {
   .code-success { animation: none; }
 }
 
+/* ===== Contraseña con chispas y barra de carga ===== */
+.spark-password {
+  position: relative;
+}
+
+.spark-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  top: 52%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, #67e8f9 45%, rgba(56, 189, 248, 0) 75%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  animation: sparkArc 700ms cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+}
+
+@keyframes sparkArc {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
+  12% { opacity: 1; }
+  55% { opacity: 1; transform: translate3d(calc(var(--dx) * 0.55), 18px, 0) scale(0.95); }
+  100% { opacity: 0; transform: translate3d(var(--dx), 34px, 0) scale(0.25); }
+}
+
+.spark-bar {
+  margin-top: 0.4rem;
+  height: 4px;
+  width: 100%;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.spark-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  transition: width 220ms cubic-bezier(0.22, 0.61, 0.36, 1), background 220ms ease;
+}
+
+.spark-bar-fill--rose {
+  background: linear-gradient(90deg, #fb7185, #f59e0b);
+}
+
+.spark-bar-fill--amber {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.spark-bar-fill--emerald {
+  background: linear-gradient(90deg, #34d399, #06b6d4);
+}
+
+.spark-bar-fill[data-full='true'] {
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark { display: none; }
+  .spark-bar-fill { transition: none; }
+}
+
 /*
  * Modales en la APK: el panel nunca queda debajo de la barra de estado ni de la
  * barra de gestos, y su contenido hace scroll dentro del espacio disponible.
