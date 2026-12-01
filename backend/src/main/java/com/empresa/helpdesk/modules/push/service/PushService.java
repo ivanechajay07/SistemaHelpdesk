@@ -60,12 +60,16 @@ public class PushService {
     /** Push de un mensaje de chat al destinatario (excepto al remitente). */
     @Async
     public void enviarMensajeChat(Long usuarioId, String remitente, String contenido,
-                                  String ticketCodigo, Long ticketId) {
+                                  String ticketCodigo, String ticketTitulo, Long ticketId) {
         if (!fcmClient.disponible() || usuarioId == null) {
             return;
         }
-        String titulo = "Nuevo mensaje de " + (remitente == null || remitente.isBlank() ? "un usuario" : remitente);
-        String cuerpo = (ticketCodigo != null ? ticketCodigo + ": " : "") + recortar(contenido, 160);
+        String asunto = ticketCodigo != null && !ticketCodigo.isBlank()
+                ? ticketCodigo + (ticketTitulo != null && !ticketTitulo.isBlank() ? " · " + ticketTitulo : "")
+                : (ticketTitulo != null ? ticketTitulo : "Mensaje de chat");
+        String titulo = recortar(asunto, 70);
+        String cuerpo = (remitente == null || remitente.isBlank() ? "" : remitente + ": ")
+                + recortar(contenido, 140);
         enviarATokens(usuarioId, titulo, cuerpo, ticketId, "CHAT");
     }
 
