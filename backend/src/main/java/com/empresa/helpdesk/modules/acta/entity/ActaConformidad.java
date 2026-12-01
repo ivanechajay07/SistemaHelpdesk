@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -38,13 +40,16 @@ public class ActaConformidad {
     @Column(columnDefinition = "TEXT")
     private String observaciones;
 
-    @Column(name = "foto_data", columnDefinition = "TEXT")
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "foto_data")
     private String fotoData;
 
-    @Column(name = "firma_solicitante", columnDefinition = "TEXT")
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "firma_solicitante")
     private String firmaSolicitante;
 
-    @Column(name = "firma_tecnico", columnDefinition = "TEXT", nullable = false)
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "firma_tecnico", nullable = false)
     private String firmaTecnico;
 
     @Enumerated(EnumType.STRING)

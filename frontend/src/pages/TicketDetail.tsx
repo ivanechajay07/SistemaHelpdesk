@@ -951,11 +951,11 @@ export default function TicketDetail() {
 
                   {/* Emoji Picker Dropdown */}
                   {showEmojiPicker && (
-                    <div className="absolute bottom-full left-0 mb-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 p-3">
-                      <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Emoticonos</div>
-                      <div className="grid grid-cols-8 gap-0.5 max-h-48 overflow-y-auto">
+                    <div className="absolute bottom-full right-0 mb-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                      <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Emoticonos</div>
+                      <div className="grid max-h-48 grid-cols-8 gap-1 overflow-y-auto overflow-x-hidden">
                         {['😀','😃','😄','😁','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','😦','😧','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🥵','🥶','🤠','🥳','🥸','😕','😟','🙁','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','👍','👎','👏','🙌','🤝','💪','❤️','🔥','⭐','✅','❌','💯','🎉','🚀','💡','📎','📌','🔗','💬','📝','🔔','⏰','⚡'].map((emoji) => (
-                          <button key={emoji} type="button" onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); insertFormatting(emoji); setShowEmojiPicker(false); }} className="w-8 h-8 flex items-center justify-center text-lg hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer">
+                          <button key={emoji} type="button" onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); insertFormatting(emoji); setShowEmojiPicker(false); }} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-base transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
                             {emoji}
                           </button>
                         ))}

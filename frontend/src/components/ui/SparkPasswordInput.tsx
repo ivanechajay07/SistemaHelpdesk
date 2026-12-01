@@ -159,11 +159,11 @@ export default function SparkPasswordInput({
 
       {showBar && (
         <div className="spark-blocks" data-complete={evaluation.valid ? 'true' : 'false'} aria-hidden="true">
-          {evaluation.rules.map(({ rule, ok }) => (
+          {evaluation.rules.map(({ rule }, index) => (
             <span
               key={rule.id}
               className="spark-block"
-              data-met={ok ? 'true' : 'false'}
+              data-met={index < evaluation.met ? 'true' : 'false'}
             >
               <span className="spark-block-fill" />
             </span>
