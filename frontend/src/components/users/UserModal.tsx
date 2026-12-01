@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useId } from 'react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
 import PasswordStrength from '../ui/PasswordStrength';
+import SparkPasswordInput from '../ui/SparkPasswordInput';
 import { passwordError } from '../../lib/passwordPolicy';
-import { X, UserPlus, Save, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { X, UserPlus, Save, AlertCircle } from 'lucide-react';
 import type { User } from '../../store/userStore';
 import { useRoleStore } from '../../store/roleStore';
 
@@ -36,7 +37,6 @@ export function UserModal({ isOpen, onClose, onSubmit, user }: UserModalProps) {
   const [formData, setFormData] = useState({ ...emptyForm });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,7 +62,6 @@ export function UserModal({ isOpen, onClose, onSubmit, user }: UserModalProps) {
       });
     }
     setErrors({});
-    setShowPassword(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isOpen, roles]);
 
@@ -234,20 +233,14 @@ export function UserModal({ isOpen, onClose, onSubmit, user }: UserModalProps) {
               <label className="block text-sm font-medium mb-1.5">
                 Contraseña {user ? <span className="text-slate-400 font-normal">(dejar en blanco para no cambiarla)</span> : '*'}
               </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={formData.password}
-                  maxLength={12}
-                  autoComplete="new-password"
-                  onChange={(e) => handleFieldChange('password', e.target.value)}
-                  className={inputCls('password') + ' pr-11'}
-                  placeholder="••••••••"
-                />
-                <button type="button" onClick={() => setShowPassword((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <SparkPasswordInput
+                value={formData.password}
+                onChange={(value) => handleFieldChange('password', value)}
+                className={inputCls('password')}
+                maxLength={12}
+                autoComplete="new-password"
+                ariaLabel="Contraseña"
+              />
               {errors.password && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{errors.password}</p>}
 
               <PasswordStrength value={formData.password} />

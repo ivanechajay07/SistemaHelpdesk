@@ -12,6 +12,7 @@ import ConfirmDialog, { type DialogVariant } from '../components/ui/ConfirmDialo
 import UserAvatar from '../components/ui/UserAvatar';
 import PageHeader from '../components/ui/PageHeader';
 import PasswordStrength from '../components/ui/PasswordStrength';
+import SparkPasswordInput from '../components/ui/SparkPasswordInput';
 import { passwordError } from '../lib/passwordPolicy';
 
 export default function Settings() {
@@ -188,7 +189,6 @@ export default function Settings() {
   // Security
   const [securityData, setSecurityData] = useState({ current: '', new: '', confirm: '' });
   const [showCurrentPass, setShowCurrentPass] = useState(false);
-  const [showNewPass, setShowNewPass] = useState(false);
   const [isSavingSecurity, setIsSavingSecurity] = useState(false);
   const [securityMessage, setSecurityMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
@@ -600,34 +600,30 @@ export default function Settings() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nueva Contraseña</label>
-                      <div className="relative">
-                        <input 
-                          type={showNewPass ? 'text' : 'password'}
-                          required
-                          maxLength={12}
-                          autoComplete="new-password"
-                          value={securityData.new}
-                          onChange={(e) => setSecurityData({...securityData, new: e.target.value})}
-                          placeholder="Entre 8 y 12 caracteres" 
-                          className="w-full px-4 py-2.5 pr-10 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none text-sm" 
-                        />
-                        <button type="button" onClick={() => setShowNewPass(!showNewPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                          {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
+                      <SparkPasswordInput
+                        value={securityData.new}
+                        onChange={(value) => setSecurityData({ ...securityData, new: value })}
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none text-sm"
+                        placeholder="Entre 8 y 12 caracteres"
+                        maxLength={12}
+                        autoComplete="new-password"
+                        required
+                        ariaLabel="Nueva contraseña"
+                      />
                       <PasswordStrength value={securityData.new} />
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Confirmar Nueva Contraseña</label>
-                      <input 
-                        type="password"
-                        required
+                      <SparkPasswordInput
+                        value={securityData.confirm}
+                        onChange={(value) => setSecurityData({ ...securityData, confirm: value })}
+                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none text-sm"
+                        placeholder="••••••••"
                         maxLength={12}
                         autoComplete="new-password"
-                        value={securityData.confirm}
-                        onChange={(e) => setSecurityData({...securityData, confirm: e.target.value})}
-                        placeholder="••••••••" 
-                        className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none text-sm" 
+                        required
+                        showBar={false}
+                        ariaLabel="Confirmar nueva contraseña"
                       />
                     </div>
                     <button 
