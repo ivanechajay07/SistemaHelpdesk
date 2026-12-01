@@ -132,7 +132,7 @@ public class SecurityConfig {
         String[] origins = corsAllowedOrigins.split(",");
         boolean hasWildcard = Arrays.stream(origins).map(String::trim).anyMatch("*"::equals);
         configuration.setAllowedOriginPatterns(List.of(origins));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "X-Session-Mode", "Access-Control-Request-Method", "Access-Control-Request-Headers"));
         configuration.setExposedHeaders(List.of("Access-Control-Allow-Origin", "Access-Control-Allow-Credentials"));
         // Nunca combinar credenciales con origen comodín: si hay "*" se deshabilita
