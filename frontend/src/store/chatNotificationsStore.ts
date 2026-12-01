@@ -63,6 +63,8 @@ interface ChatNotificationsState {
   connect: (token: string) => void;
   disconnect: () => void;
   fetchUnreadCounts: () => Promise<void>;
+  fetchRecent: () => Promise<void>;
+  registrarMensajeEnviado: (mensaje: RecentChatMessage) => void;
   clearTicketUnread: (ticketId: number) => void;
 }
 
@@ -74,6 +76,28 @@ const socketBase = import.meta.env.VITE_API_URL
 
 const recomputeTotal = (byTicket: Record<number, ChatUnreadEntry>) =>
   Object.values(byTicket).reduce((acc, e) => acc + e.noLeidos, 0);
+
+const MAX_RECIENTES = 20;
+
+/** Mezcla por id, ordena por fecha descendente y recorta el feed. */
+const fusionarRecientes = (
+  nuevos: RecentChatMessage[],
+  actuales: RecentChatMessage[],
+): RecentChatMessage[] => {
+  const mapa = new Map<string, RecentChatMessage>();
+  [...nuevos, ...actuales].forEach((mensaje) => {
+    const clave = mensaje.mensajeId != null
+      ? `id:${mensaje.mensajeId}`
+      : `${mensaje.ticketId}:${mensaje.fechaEnvio ?? ''}:${mensaje.contenido ?? ''}`;
+    if (!mapa.has(clave)) mapa.set(clave, mensaje);
+  });
+  return Array.from(mapa.values())
+    .sort(
+      (a, b) =>
+        new Date(b.fechaEnvio ?? 0).getTime() - new Date(a.fechaEnvio ?? 0).getTime(),
+    )
+    .slice(0, MAX_RECIENTES);
+};
 
 export const useChatNotificationsStore = create<ChatNotificationsState>((set, get) => ({
   connected: false,
@@ -182,6 +206,7 @@ export const useChatNotificationsStore = create<ChatNotificationsState>((set, ge
         });
 
         get().fetchUnreadCounts();
+        void get().fetchRecent();
       },
       onWebSocketClose: () => set({ connected: false }),
       onStompError: (frame) => {
@@ -220,6 +245,20 @@ export const useChatNotificationsStore = create<ChatNotificationsState>((set, ge
     } catch {
       /* silencioso */
     }
+  },
+
+  fetchRecent: async () => {
+    try {
+      const { data } = await api.get<RecentChatMessage[]>('/chat/recent');
+      set({ recentMessages: fusionarRecientes(data, get().recentMessages) });
+    } catch {
+      /* silencioso */
+    }
+  },
+
+  /** Añade al feed un mensaje que envió el propio usuario. */
+  registrarMensajeEnviado: (mensaje) => {
+    set({ recentMessages: fusionarRecientes([mensaje], get().recentMessages) });
   },
 
   clearTicketUnread: (ticketId) => {
