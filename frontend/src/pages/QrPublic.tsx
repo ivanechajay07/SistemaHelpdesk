@@ -60,7 +60,7 @@ export default function QrPublic() {
   const estado = activo?.estado as string | undefined;
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans flex flex-col items-center justify-center p-4">
+    <div className="safe-top safe-bottom flex min-h-dvh flex-col items-center bg-slate-100 px-4 py-6 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:py-10">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 mb-6 justify-center">
           <div className="w-10 h-10 bg-gradient-to-tr from-cyan-600 to-teal-500 rounded-xl shadow-lg flex items-center justify-center text-white font-bold text-lg">

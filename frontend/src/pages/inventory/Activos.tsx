@@ -19,6 +19,7 @@ import {
   User, MapPin, Building2, Tag, CircleDollarSign, CalendarDays, Cpu,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { publicAppUrl } from '../../lib/publicUrl';
 import * as XLSX from 'xlsx-js-style';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -538,7 +539,7 @@ function DetallePanel({ activo, onClose, onQr }: { activo: any; onClose: () => v
     { icon: CalendarDays, label: 'Garantía vence', value: activo.garantiaVencimiento },
   ];
   return (
-    <div className="fixed inset-0 z-[85] flex justify-end bg-slate-900/50 backdrop-blur-sm anim-fade-in">
+    <div className="modal-safe fixed inset-0 z-[85] flex justify-end bg-slate-900/50 backdrop-blur-sm anim-fade-in">
       <div
         ref={panelRef}
         role="dialog"
@@ -606,11 +607,9 @@ function DetallePanel({ activo, onClose, onQr }: { activo: any; onClose: () => v
 function QrModal({ qr, onClose }: { qr: { token: string; codigo: string }; onClose: () => void }) {
   const titleId = useId();
   const panelRef = useDialogA11y(true, onClose);
-  // URL pública configurable (VITE_PUBLIC_APP_URL) para que el QR sea escaneable
-  // desde otros dispositivos; si no se define, se usa el origen actual.
-  const publicBase =
-    (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.replace(/\/+$/, '') ||
-    window.location.origin;
+  // URL pública real: en la APK el origen del WebView es localhost, así que se
+  // usa la URL del backend/nginx para que el QR funcione en otros dispositivos.
+  const publicBase = publicAppUrl();
   const qrValue = qr.token
     ? `${publicBase}/qr/${qr.token}`
     : qr.codigo;
