@@ -8,6 +8,7 @@ import { profileService } from '../services/profileService';
 import { settingsService } from '../services/settingsService';
 import { QRCodeSVG } from 'qrcode.react';
 import { PROFILE_IMAGE_EVENT } from '../lib/hooks';
+import { avatarUrl } from '../lib/avatar';
 import ConfirmDialog, { type DialogVariant } from '../components/ui/ConfirmDialog';
 import UserAvatar from '../components/ui/UserAvatar';
 import PageHeader from '../components/ui/PageHeader';
@@ -55,6 +56,20 @@ export default function Settings() {
   const [profilePassword, setProfilePassword] = useState('');
   const emailChanged = !!user?.email && profileData.email.trim().toLowerCase() !== user.email.toLowerCase();
 
+  // En otro dispositivo no hay copia local: muestra el avatar guardado en el servidor.
+  useEffect(() => {
+    if (!user?.id || profileImage) return;
+    let active = true;
+    const url = avatarUrl(user.id);
+    if (!url) return;
+    const probe = new Image();
+    probe.onload = () => { if (active) setProfileImage(url); };
+    probe.src = url;
+    return () => { active = false; };
+    // Solo al entrar o cambiar de usuario.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -94,7 +109,9 @@ export default function Settings() {
       window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
-    profileService.deleteAvatar().catch(() => {});
+    profileService.deleteAvatar()
+      .catch(() => {})
+      .finally(() => window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT)));
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {

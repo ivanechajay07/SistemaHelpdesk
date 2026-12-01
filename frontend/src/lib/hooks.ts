@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { avatarUrl } from './avatar';
 
 /**
  * Paginación client-side sobre un arreglo ya filtrado.
@@ -66,13 +67,35 @@ export function useProfileImage(userId?: number | null): string | null {
   const [image, setImage] = useState<string | null>(() => getProfileImage(userId));
 
   useEffect(() => {
-    setImage(getProfileImage(userId));
-    const refresh = () => setImage(getProfileImage(userId));
-    window.addEventListener(PROFILE_IMAGE_EVENT, refresh);
-    window.addEventListener('storage', refresh);
+    let active = true;
+
+    // Si el servidor tiene avatar (subido desde otro dispositivo), se usa esa
+    // URL; la copia local queda solo como respaldo inmediato.
+    const probeServer = () => {
+      const url = avatarUrl(userId);
+      if (!url) return;
+      const probe = new Image();
+      probe.onload = () => {
+        if (active) setImage(url);
+      };
+      probe.onerror = () => {
+        if (active && !getProfileImage(userId)) setImage(null);
+      };
+      probe.src = url;
+    };
+
+    const sync = () => {
+      setImage(getProfileImage(userId));
+      probeServer();
+    };
+
+    sync();
+    window.addEventListener(PROFILE_IMAGE_EVENT, sync);
+    window.addEventListener('storage', sync);
     return () => {
-      window.removeEventListener(PROFILE_IMAGE_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
+      active = false;
+      window.removeEventListener(PROFILE_IMAGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
     };
   }, [userId]);
 

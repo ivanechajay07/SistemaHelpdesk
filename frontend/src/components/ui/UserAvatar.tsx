@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { User } from 'lucide-react';
 import { useProfileImage } from '../../lib/hooks';
+import { avatarUrl } from '../../lib/avatar';
 
 const AVATAR_GRADIENTS = [
   'from-blue-500 to-sky-600',
@@ -10,10 +11,6 @@ const AVATAR_GRADIENTS = [
   'from-teal-500 to-emerald-600',
   'from-sky-500 to-cyan-600',
 ];
-
-const API_BASE = import.meta.env.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace('/api/v1', '')
-  : 'http://localhost:8081';
 
 interface UserAvatarProps {
   userId?: number | null;
@@ -30,7 +27,7 @@ export default function UserAvatar({ userId, name, size = 34 }: UserAvatarProps)
   const [serverFailed, setServerFailed] = useState(false);
   const clean = (name || '').trim();
 
-  const serverUrl = userId && !serverFailed ? `${API_BASE}/api/v1/users/${userId}/avatar` : null;
+  const serverUrl = userId && !serverFailed ? avatarUrl(userId) : null;
   const src = serverUrl || localImage;
 
   if (!clean && !src) {
