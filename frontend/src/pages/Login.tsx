@@ -3,9 +3,11 @@ import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
-import PasswordStrength from '../components/ui/PasswordStrength';
+import { App } from '@capacitor/app';
+import { isNativeApp } from '../lib/session';
 import CodeInput, { type CodeStatus } from '../components/ui/CodeInput';
 import SparkPasswordInput from '../components/ui/SparkPasswordInput';
+import PasswordStrength from '../components/ui/PasswordStrength';
 import { QRCodeSVG } from 'qrcode.react';
 import { passwordError } from '../lib/passwordPolicy';
 import {
@@ -65,9 +67,17 @@ export default function Login() {
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
+  const [appVersion, setAppVersion] = useState('');
 
   const setAuth = useAuthStore((state) => state.setAuth);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isNativeApp) return;
+    App.getInfo()
+      .then((info) => setAppVersion(`v${info.version} (${info.build})`))
+      .catch(() => {});
+  }, []);
 
   // Precarga el panel en segundo plano para acelerar la transicion tras iniciar sesion
   useEffect(() => {
@@ -188,16 +198,20 @@ export default function Login() {
       }
       finalizeLogin(data);
     } catch (err: any) {
-      if (err.response?.status === 401) {
-        setError(err.response?.data?.message || 'Credenciales inválidas. Verifica tu usuario y contraseña.');
-      } else if (err.response?.status === 403) {
-        setError(err.response?.data?.message || 'El servidor rechazó la solicitud. Verifica la configuración de red o contacta al administrador.');
-      } else if (err.response?.status >= 500) {
+      const status = err.response?.status;
+      const mensaje = err.response?.data?.message;
+      if (!err.response) {
+        setError('No se pudo conectar con el servidor. Verifica que el celular esté en la misma red Wi-Fi.');
+      } else if (status === 401) {
+        setError(mensaje || 'Credenciales inválidas. Verifica tu usuario y contraseña.');
+      } else if (status === 403) {
+        setError(mensaje || 'El servidor rechazó la solicitud. Contacta al administrador.');
+      } else if (status === 429) {
+        setError(mensaje || 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.');
+      } else if (status >= 500) {
         setError('Error del servidor. Intenta nuevamente más tarde.');
-      } else if (err.response?.data?.message) {
-        setError(err.response.data.message);
       } else {
-        setError('Error de conexión. Verifica tu red.');
+        setError(mensaje || 'No se pudo iniciar sesión. Inténtalo nuevamente.');
       }
     } finally {
       setLoading(false);
@@ -1153,6 +1167,11 @@ export default function Login() {
           <p className="text-center text-slate-400 dark:text-slate-600 text-[11px] mt-3">
             HelpDesk PRO · Sistema de Gestión de Soporte Técnico
           </p>
+          {appVersion && (
+            <p className="mt-1 text-center text-[10px] font-semibold text-slate-400 dark:text-slate-600">
+              Versión instalada: {appVersion}
+            </p>
+          )}
         </div>
       </div>
   );
