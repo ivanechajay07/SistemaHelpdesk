@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
@@ -69,6 +69,27 @@ import { useProfileImage } from '../lib/hooks';
 import { useIdleLogout } from '../lib/useIdleLogout';
 import { useToast } from '../components/ui/Toast';
 import GlobalSearch from '../components/ui/GlobalSearch';
+
+interface ConversacionChat {
+  ticketId: number;
+  ticketCodigo?: string | null;
+  ticketTitulo?: string | null;
+  remitenteNombre?: string | null;
+  contenido?: string | null;
+  fechaEnvio?: string | null;
+  adjuntoUrl?: string | null;
+  totalMensajes: number;
+}
+
+const horaMensaje = (iso?: string | null): string => {
+  if (!iso) return '';
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return '';
+  const hoy = new Date();
+  return fecha.toDateString() === hoy.toDateString()
+    ? fecha.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+    : fecha.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
+};
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Panel de Control',
@@ -169,6 +190,25 @@ export default function DashboardLayout() {
     fetchRecent: fetchRecentChats,
     clearTicketUnread,
   } = useChatNotificationsStore();
+
+  // Agrupa el feed por ticket: una fila por conversación, con el último mensaje.
+  const conversaciones = useMemo<ConversacionChat[]>(() => {
+    const mapa = new Map<number, ConversacionChat>();
+    [...recentMessages]
+      .sort(
+        (a, b) =>
+          new Date(b.fechaEnvio ?? 0).getTime() - new Date(a.fechaEnvio ?? 0).getTime(),
+      )
+      .forEach((mensaje) => {
+        const existente = mapa.get(mensaje.ticketId);
+        if (existente) {
+          existente.totalMensajes += 1;
+          return;
+        }
+        mapa.set(mensaje.ticketId, { ...mensaje, totalMensajes: 1 });
+      });
+    return Array.from(mapa.values());
+  }, [recentMessages]);
   const { isDark, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1205,18 +1245,18 @@ export default function DashboardLayout() {
                     </div>
                   </div>
                   <div className="popover-scroll overflow-y-auto max-h-[380px]">
-                    {recentMessages.length === 0 ? (
+                    {conversaciones.length === 0 ? (
                       <div className="py-10 text-center">
                         <MessageCircle className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                        <p className="text-sm text-slate-500 font-medium">Sin mensajes recientes</p>
+                        <p className="text-sm text-slate-500 font-medium">Sin conversaciones recientes</p>
                         <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Los mensajes nuevos aparecerán aquí al instante</p>
                       </div>
                     ) : (
-                      recentMessages.map((chat, idx) => {
+                      conversaciones.map((chat) => {
                         const unread = unreadByTicket[chat.ticketId]?.noLeidos ?? 0;
                         return (
                           <button
-                            key={`${chat.mensajeId ?? idx}`}
+                            key={chat.ticketId}
                             onClick={() => {
                               setChatOpen(false);
                               clearTicketUnread(chat.ticketId);
@@ -1225,25 +1265,32 @@ export default function DashboardLayout() {
                             className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-50 dark:border-slate-800/50 last:border-0 group"
                           >
                             <div className="flex items-start gap-3">
-                              <div className="mt-0.5 w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0 text-white font-bold text-xs shadow-sm shadow-emerald-500/25 overflow-hidden">
-                                {(chat.remitenteNombre || chat.ticketCodigo || '?').charAt(0).toUpperCase()}
+                              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-bold text-white shadow-sm shadow-blue-500/25">
+                                {(chat.ticketCodigo || chat.remitenteNombre || '?').replace(/[^A-Za-z0-9]/g, '').slice(-2) || '?'}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2 mb-0.5">
-                                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                                    {chat.remitenteNombre || 'Usuario'}
+                                  <p className="truncate font-mono text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                                    {chat.ticketCodigo ?? `Ticket #${chat.ticketId}`}
                                   </p>
-                                  {unread > 0 && (
-                                    <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-black text-white bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-sm shrink-0">
-                                      {unread > 9 ? '9+' : unread}
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <span className="text-[10px] font-semibold text-slate-400">
+                                      {horaMensaje(chat.fechaEnvio)}
                                     </span>
-                                  )}
+                                    {unread > 0 && (
+                                      <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-black text-white bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-sm shrink-0">
+                                        {unread > 9 ? '9+' : unread}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
-                                <p className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 truncate">
-                                  {chat.ticketCodigo ?? `Ticket #${chat.ticketId}`}
-                                  {chat.ticketTitulo ? ` · ${chat.ticketTitulo}` : ''}
+                                <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                  {chat.ticketTitulo || 'Conversación del ticket'}
                                 </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed mt-0.5">
+                                <p className="mt-0.5 line-clamp-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                  <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                    {chat.remitenteNombre || 'Usuario'}:
+                                  </span>{' '}
                                   {chat.contenido || (chat.adjuntoUrl ? '📎 Archivo adjunto' : 'Mensaje')}
                                 </p>
                               </div>

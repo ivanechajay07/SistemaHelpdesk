@@ -70,6 +70,7 @@ public class ChatNotificationService {
                     response.getRemitenteNombre(),
                     response.getContenido(),
                     ticket.getCodigo(),
+                    ticket.getTitulo(),
                     ticket.getId());
         }
     }

@@ -83,11 +83,15 @@ export async function notificarMensajeChat(datos: {
   contenido?: string | null;
   tieneAdjunto?: boolean;
   ticketCodigo?: string | null;
+  ticketTitulo?: string | null;
 }): Promise<void> {
-  const titulo = `Nuevo mensaje de ${datos.remitente || 'un usuario'}`;
+  const asunto = datos.ticketCodigo
+    ? `${datos.ticketCodigo}${datos.ticketTitulo ? ` · ${datos.ticketTitulo}` : ''}`
+    : datos.ticketTitulo || 'Mensaje de chat';
+  const titulo = recortar(asunto, 70);
   const cuerpo = datos.tieneAdjunto && !datos.contenido
-    ? 'Archivo adjunto'
-    : `${datos.ticketCodigo ? `${datos.ticketCodigo}: ` : ''}${recortar(datos.contenido)}`;
+    ? `${datos.remitente ? `${datos.remitente}: ` : ''}Archivo adjunto`
+    : `${datos.remitente ? `${datos.remitente}: ` : ''}${recortar(datos.contenido, 140)}`;
   await mostrar(titulo, cuerpo, datos.ticketId);
 }
 

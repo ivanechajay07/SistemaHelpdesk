@@ -184,6 +184,7 @@ export const useChatNotificationsStore = create<ChatNotificationsState>((set, ge
                 contenido: event.contenido,
                 tieneAdjunto: !!event.adjuntoUrl,
                 ticketCodigo: event.ticketCodigo,
+                ticketTitulo: event.ticketTitulo,
               });
             }
 
