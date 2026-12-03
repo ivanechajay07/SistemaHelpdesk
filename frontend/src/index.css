@@ -592,36 +592,25 @@ html.dark body {
   .dialog-backdrop.is-closing .dialog-panel { animation: none; }
 }
 
-/* ===== Cambio de tema: fundido suave corporativo ===== */
-.theme-fade {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 170ms ease-out;
-  will-change: opacity;
-}
-
-.theme-fade.is-in {
-  opacity: 1;
-}
-
-.theme-fade.is-out {
-  opacity: 0;
-  transition: opacity 240ms ease-in;
-}
-
-.theme-fade.is-dark {
-  background: radial-gradient(120% 85% at 50% 0%, #111c33 0%, #0b1220 55%, #070d18 100%);
-}
-
-.theme-fade.is-light {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 55%, #eef2f7 100%);
+/* ===== Cambio de tema: transición de colores sutil ===== */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, outline-color !important;
+  transition-duration: 240ms !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-fade { display: none; }
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition: none !important;
+  }
 }
 
 /*
