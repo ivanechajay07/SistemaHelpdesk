@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import FormModal, { SectionTitle } from '../ui/FormModal';
+import DatePicker from '../ui/DatePicker';
 import { useTaskStore, type Task, type TaskPriority, type TaskStatus } from '../../store/taskStore';
 import { useUserStore } from '../../store/userStore';
 import { useToast } from '../ui/Toast';
@@ -152,11 +153,11 @@ export function TaskModal({ isOpen, onClose, task, defaultFecha }: TaskModalProp
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Fecha Inicio *</label>
-              <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className={inputCls} />
+              <DatePicker value={fechaInicio} onChange={setFechaInicio} className={inputCls} placeholder="dd/mm/aaaa" />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Fecha Fin *</label>
-              <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} className={inputCls} />
+              <DatePicker value={fechaFin} onChange={setFechaFin} className={inputCls} placeholder="dd/mm/aaaa" />
             </div>
           </div>
 

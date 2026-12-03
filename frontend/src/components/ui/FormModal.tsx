@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { X, Loader2, AlertCircle } from 'lucide-react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { useDialogPresence } from '../../lib/useDialogPresence';
 
 export type FormTheme = 'users' | 'tickets' | 'tasks' | 'monitoring' | 'inventory' | 'categories' | 'templates' | 'knowledge';
 
@@ -104,13 +105,14 @@ export default function FormModal({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useDialogA11y(isOpen, onClose);
+  const { mounted, closing } = useDialogPresence(isOpen);
 
-  if (!isOpen) return null;
+  if (!mounted) return null;
   const t = THEMES[theme];
 
   return (
     <div
-      className="modal-safe fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-md anim-fade-in"
+      className={`modal-safe fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-md dialog-backdrop${closing ? ' is-closing' : ''}`}
       onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div
@@ -120,7 +122,7 @@ export default function FormModal({
         aria-labelledby={titleId}
         aria-describedby={subtitle ? descriptionId : undefined}
         tabIndex={-1}
-        className={`my-auto w-full ${maxWidth} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden anim-scale-in flex flex-col max-h-[calc(100dvh-1.5rem)] focus:outline-none`}
+        className={`my-auto w-full ${maxWidth} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden dialog-panel flex flex-col max-h-[calc(100dvh-1.5rem)] focus:outline-none`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-gradient-to-r ${t.header}`}>

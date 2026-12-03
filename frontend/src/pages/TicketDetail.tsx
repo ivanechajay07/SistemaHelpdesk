@@ -51,10 +51,19 @@ export default function TicketDetail() {
   const [sending, setSending] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [linkDialogClosing, setLinkDialogClosing] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const linkDialogTitleId = useId();
-  const linkDialogPanelRef = useDialogA11y(showLinkDialog, () => setShowLinkDialog(false));
+  const closeLinkDialog = () => {
+    if (linkDialogClosing) return;
+    setLinkDialogClosing(true);
+    window.setTimeout(() => {
+      setShowLinkDialog(false);
+      setLinkDialogClosing(false);
+    }, 190);
+  };
+  const linkDialogPanelRef = useDialogA11y(showLinkDialog, closeLinkDialog);
   const stompClient = useRef<Client | null>(null);
   const primeraConexion = useRef(true);
   const ticketRef = useRef<Ticket | null>(null);
@@ -971,18 +980,18 @@ export default function TicketDetail() {
 
              {/* Link Dialog */}
              {showLinkDialog && (
-                <div className="modal-safe fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 anim-fade-in">
+                <div className={`modal-safe fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 dialog-backdrop${linkDialogClosing ? ' is-closing' : ''}`}>
                   <div
                     ref={linkDialogPanelRef}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby={linkDialogTitleId}
                     tabIndex={-1}
-                    className="my-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-4 sm:p-6 anim-scale-in focus:outline-none"
+                    className="dialog-panel my-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-4 sm:p-6 focus:outline-none"
                   >
                    <div className="flex items-center justify-between mb-5">
                      <h3 id={linkDialogTitleId} className="text-base font-bold text-slate-900 dark:text-white">Insertar enlace</h3>
-                     <button onClick={() => setShowLinkDialog(false)} aria-label="Cerrar diálogo de enlace" className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><X className="w-4 h-4" /></button>
+                     <button onClick={closeLinkDialog} aria-label="Cerrar diálogo de enlace" className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><X className="w-4 h-4" /></button>
                    </div>
                    <div className="space-y-3">
                      <div>
@@ -995,8 +1004,8 @@ export default function TicketDetail() {
                      </div>
                    </div>
                    <div className="flex justify-end gap-2 mt-5">
-                     <button onClick={() => setShowLinkDialog(false)} className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">Cancelar</button>
-                     <button onClick={() => { if (linkUrl.trim()) { insertFormatting(`[${linkText || linkUrl}](${linkUrl.trim()})`); setShowLinkDialog(false); } }} disabled={!linkUrl.trim()} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-md shadow-blue-500/20">Insertar</button>
+                     <button onClick={closeLinkDialog} className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">Cancelar</button>
+                     <button onClick={() => { if (linkUrl.trim()) { insertFormatting(`[${linkText || linkUrl}](${linkUrl.trim()})`); closeLinkDialog(); } }} disabled={!linkUrl.trim()} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-md shadow-blue-500/20">Insertar</button>
                    </div>
                  </div>
                </div>

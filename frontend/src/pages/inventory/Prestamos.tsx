@@ -6,6 +6,7 @@ import { useUserStore } from '../../store/userStore';
 import { useToast } from '../../components/ui/Toast';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../../components/ui/FormModal';
+import DatePicker from '../../components/ui/DatePicker';
 import Pagination from '../../components/ui/Pagination';
 import DataTable from '../../components/ui/DataTable';
 import Button from '../../components/ui/Button';
@@ -210,10 +211,10 @@ export default function Prestamos() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Fecha de entrega *</span>
-                  <input type="date" min={hoy} value={form.fechaEntrega} onChange={(e) => setForm({ ...form, fechaEntrega: e.target.value })} className={inputCls} />
+                  <DatePicker min={hoy} value={form.fechaEntrega} onChange={(value) => setForm({ ...form, fechaEntrega: value })} className={inputCls} placeholder="dd/mm/aaaa" />
                 </label>
                 <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Devolución prevista *</span>
-                  <input type="date" min={form.fechaEntrega || hoy} value={form.fechaDevolucionPrevista} onChange={(e) => setForm({ ...form, fechaDevolucionPrevista: e.target.value })} className={inputCls} />
+                  <DatePicker min={form.fechaEntrega || hoy} value={form.fechaDevolucionPrevista} onChange={(value) => setForm({ ...form, fechaDevolucionPrevista: value })} className={inputCls} placeholder="dd/mm/aaaa" />
                 </label>
               </div>
               <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Motivo</span>

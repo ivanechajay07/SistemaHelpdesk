@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
@@ -67,6 +67,8 @@ import { initPush, pushActivo, pushCompilado, setPushRemoto } from '../lib/push'
 import api from '../lib/axios';
 import { useProfileImage } from '../lib/hooks';
 import { useIdleLogout } from '../lib/useIdleLogout';
+import { usePullToRefresh } from '../lib/usePullToRefresh';
+import PullToRefreshIndicator from '../components/ui/PullToRefreshIndicator';
 import { useToast } from '../components/ui/Toast';
 import GlobalSearch from '../components/ui/GlobalSearch';
 
@@ -175,7 +177,7 @@ export default function DashboardLayout() {
   // Cierra la sesión tras 15 minutos sin interacción del usuario.
   useIdleLogout();
 
-  const { user, logout, hasPermission, isAdmin, hasRole, token } = useAuthStore();
+  const { user, logout, hasPermission, isAdmin, hasRole, token, refreshMe } = useAuthStore();
   const { tickets, fetchTickets } = useTicketStore();
   const { items: notifications, fetchNotifications, loading: notifLoading } = useNotificationsStore();
   const {
@@ -209,11 +211,14 @@ export default function DashboardLayout() {
       });
     return Array.from(mapa.values());
   }, [recentMessages]);
+
   const { isDark, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarAnimating, setSidebarAnimating] = useState(false);
+  const sidebarFirstFxRef = useRef(true);
   const [notifOpen, setNotifOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [moreNavOpen, setMoreNavOpen] = useState(false);
@@ -223,6 +228,18 @@ export default function DashboardLayout() {
   const moreNavButtonRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const userMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Borde elástico del sidebar: se estira al abrir/cerrar y luego ondula hasta
+  // quedar plano. Funciona igual en web y en la APK.
+  useEffect(() => {
+    if (sidebarFirstFxRef.current) {
+      sidebarFirstFxRef.current = false;
+      return;
+    }
+    setSidebarAnimating(true);
+    const timer = window.setTimeout(() => setSidebarAnimating(false), 640);
+    return () => window.clearTimeout(timer);
+  }, [sidebarOpen, collapsed]);
 
   const closeMoreNav = () => {
     setMoreNavOpen(false);
@@ -277,6 +294,8 @@ export default function DashboardLayout() {
     return () => window.clearTimeout(timer);
   }, [userMenuOpen]);
   const [chatPulse, setChatPulse] = useState(false);
+  const [bellRingKey, setBellRingKey] = useState(0);
+  const [moduleRefreshKey, setModuleRefreshKey] = useState(0);
   const [ticketsSubOpen, setTicketsSubOpen] = useState(false);
   const [tasksSubOpen, setTasksSubOpen] = useState(false);
   const [invSubOpen, setInvSubOpen] = useState(false);
@@ -285,6 +304,24 @@ export default function DashboardLayout() {
   const [notifFilter, setNotifFilter] = useState<'todos' | 'tickets' | 'tareas' | 'seguridad' | 'usuarios'>('todos');
   const notifRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Deslizar hacia abajo para actualizar el módulo actual.
+  const refrescarModulo = useCallback(async () => {
+    await Promise.allSettled([
+      refreshMe(),
+      fetchNotifications(),
+      fetchChatUnread(),
+      fetchRecentChats(),
+    ]);
+    contentRef.current?.scrollTo({ top: 0 });
+    window.dispatchEvent(new CustomEvent('hd:refresh'));
+    setModuleRefreshKey((key) => key + 1);
+  }, [refreshMe, fetchNotifications, fetchChatUnread, fetchRecentChats]);
+
+  const { store: pullStore, threshold } = usePullToRefresh(contentRef, {
+    onRefresh: refrescarModulo,
+  });
   const chatPulseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profileImage = useProfileImage(user?.id);
 
@@ -443,6 +480,8 @@ export default function DashboardLayout() {
   // Notificación de ticket en tiempo real: refresca la campana y muestra un aviso
   useEffect(() => {
     if (!lastAppNotification) return;
+    // Hace sonar la campana con el nuevo aviso.
+    setBellRingKey((key) => key + 1);
     fetchNotifications();
     if (lastAppNotification.titulo) {
       if (document.visibilityState === 'visible') playNotificationSound();
@@ -810,6 +849,11 @@ export default function DashboardLayout() {
       <aside className={`fixed lg:relative inset-y-0 left-0 z-50 ${sidebarWidth} safe-top flex flex-col border-r border-slate-200/70 bg-white/85 backdrop-blur-xl transition-all duration-300 ease-in-out dark:border-slate-800/70 dark:bg-slate-950/80 ${
         sidebarOpen ? 'translate-x-0 shadow-2xl shadow-slate-950/30' : '-translate-x-full lg:translate-x-0'
       }`}>
+        {/* Borde de goma: se abomba al deslizarse y vibra hasta aplanarse */}
+        <span
+          aria-hidden="true"
+          className={`sidebar-rubber-edge${sidebarAnimating ? ' is-active' : ''}`}
+        />
         {/* Halo decorativo superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.14),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.10),transparent_70%)]" />
 
@@ -1314,9 +1358,26 @@ export default function DashboardLayout() {
                 aria-controls="notification-panel"
                 className="relative rounded-xl p-2.5 text-slate-500 transition-all hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-500/10 dark:hover:text-blue-400"
               >
-                <Bell className="h-5 w-5" />
+                <span
+                  key={`bell-${bellRingKey}`}
+                  className={`inline-flex ${bellRingKey > 0 ? 'bell-ring' : ''}`}
+                >
+                  <Bell className="h-5 w-5" />
+                </span>
+                {bellRingKey > 0 && (
+                  <span
+                    key={`bell-ripple-${bellRingKey}`}
+                    aria-hidden="true"
+                    className="bell-ripple absolute inset-0 rounded-xl border-2 border-blue-400/70 dark:border-sky-400/60"
+                  />
+                )}
                 {notifications.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg shadow-red-500/30 border-2 border-white dark:border-slate-900">
+                  <span
+                    key={`bell-badge-${bellRingKey}`}
+                    className={`absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg shadow-red-500/30 border-2 border-white dark:border-slate-900 ${
+                      bellRingKey > 0 ? 'bell-badge-pop' : ''
+                    }`}
+                  >
                     {notifications.length > 99 ? '99+' : notifications.length}
                   </span>
                 )}
@@ -1688,8 +1749,18 @@ export default function DashboardLayout() {
           document.body
         )}
 
-        <div className="app-content-bg flex-1 overflow-auto p-4 sm:p-6 pb-32 lg:pb-6">
-          <div key={location.pathname} className="max-w-7xl mx-auto anim-fade-in-up">
+        <div
+          ref={contentRef}
+          className="app-content-bg flex-1 overflow-auto overscroll-contain p-4 sm:p-6 pb-32 lg:pb-6"
+        >
+          <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center">
+            <PullToRefreshIndicator store={pullStore} threshold={threshold} />
+          </div>
+
+          <div
+            key={`${location.pathname}-${moduleRefreshKey}`}
+            className="max-w-7xl mx-auto anim-fade-in-up"
+          >
             <Outlet />
           </div>
         </div>

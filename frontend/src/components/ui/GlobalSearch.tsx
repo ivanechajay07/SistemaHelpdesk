@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Loader2, Ticket, User as UserIcon, FileX2, X, Package, CornerDownLeft, ArrowUpDown } from 'lucide-react';
 import { searchService } from '../../services/searchService';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { useDialogPresence } from '../../lib/useDialogPresence';
 
 interface TicketResult {
   id: number;
@@ -39,6 +40,7 @@ export default function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const panelRef = useDialogA11y(open, () => closeSearch());
+  const { mounted, closing } = useDialogPresence(open);
 
   const openSearch = () => {
     setOpen(true);
@@ -147,9 +149,9 @@ export default function GlobalSearch() {
         <Search className="h-5 w-5" />
       </button>
 
-      {open && createPortal(
+      {mounted && createPortal(
         <div
-          className="modal-safe fixed inset-0 z-[200] flex items-start justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-lg anim-fade-in"
+          className={`modal-safe fixed inset-0 z-[200] flex items-start justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-lg dialog-backdrop${closing ? ' is-closing' : ''}`}
           onClick={closeSearch}
         >
           <div
@@ -158,7 +160,7 @@ export default function GlobalSearch() {
             aria-modal="true"
             aria-label="Búsqueda global"
             tabIndex={-1}
-            className="relative mt-8 w-full max-w-xl overflow-hidden rounded-card border border-white/60 bg-white/95 shadow-2xl shadow-slate-950/25 ring-1 ring-slate-900/5 backdrop-blur-xl anim-scale-in sm:mt-16 dark:border-slate-700/70 dark:bg-slate-900/95 focus:outline-none"
+            className="dialog-panel relative mt-8 w-full max-w-xl overflow-hidden rounded-card border border-white/60 bg-white/95 shadow-2xl shadow-slate-950/25 ring-1 ring-slate-900/5 backdrop-blur-xl sm:mt-16 dark:border-slate-700/70 dark:bg-slate-900/95 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_70%)]" />

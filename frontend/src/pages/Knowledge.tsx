@@ -4,6 +4,7 @@ import { useKnowledgeStore, type KnowledgeArticle } from '../store/knowledgeStor
 import { useAuthStore } from '../store/authStore';
 import ConfirmDialog, { type DialogVariant } from '../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../components/ui/FormModal';
+import FlipCheckbox from '../components/ui/FlipCheckbox';
 import Pagination from '../components/ui/Pagination';
 import PageHeader from '../components/ui/PageHeader';
 import { usePagedList } from '../lib/hooks';
@@ -360,11 +361,10 @@ export default function Knowledge() {
                 />
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
+                <FlipCheckbox
+                  color="blue"
                   checked={form.publicado}
                   onChange={(e) => setForm({ ...form, publicado: e.target.checked })}
-                  className="w-4 h-4 accent-blue-600"
                 />
                 <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Publicado (visible para todos los usuarios)</span>
               </label>

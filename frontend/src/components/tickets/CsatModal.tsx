@@ -18,8 +18,16 @@ export default function CsatModal({
   const [comentario, setComentario] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [closing, setClosing] = useState(false);
   const titleId = useId();
-  const panelRef = useDialogA11y(true, onClose);
+
+  const handleClose = () => {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(onClose, 190);
+  };
+
+  const panelRef = useDialogA11y(true, handleClose);
 
   const submit = async () => {
     if (puntaje === 0) {
@@ -30,7 +38,7 @@ export default function CsatModal({
     setError('');
     try {
       await ticketService.rate(ticket.id, puntaje, comentario);
-      onClose();
+      handleClose();
     } catch (err: any) {
       setError(err.response?.data?.message || 'No se pudo enviar tu calificación.');
     } finally {
@@ -39,19 +47,19 @@ export default function CsatModal({
   };
 
   return (
-    <div className="modal-safe fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm anim-overlay-in">
+    <div className={`modal-safe fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm dialog-backdrop${closing ? ' is-closing' : ''}`}>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden anim-scale-in focus:outline-none"
+        className="dialog-panel relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden focus:outline-none"
       >
         {/* Encabezado degradado */}
         <div className="relative px-6 pt-7 pb-5 text-center bg-gradient-to-br from-blue-600 via-cyan-600 to-pink-600">
           <button
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Cerrar encuesta"
             className="absolute top-4 right-4 p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/15 transition-colors"
           >
@@ -110,7 +118,7 @@ export default function CsatModal({
 
           <div className="flex gap-3">
             <button
-              onClick={onClose}
+              onClick={handleClose}
               disabled={sending}
               className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >

@@ -6,6 +6,7 @@ import { useCatalogStore } from '../../store/catalogStore';
 import { useToast } from '../../components/ui/Toast';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../../components/ui/FormModal';
+import FlipCheckbox from '../../components/ui/FlipCheckbox';
 import Pagination from '../../components/ui/Pagination';
 import InventoryPageHeader from './InventoryPageHeader';
 import {
@@ -165,7 +166,7 @@ export default function Transferencias() {
                 <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
                   {activos.filter((a: any) => a.estado !== 'DADO_DE_BAJA' && a.estado !== 'EN_TRANSITO').map((a) => (
                     <label key={a.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                      <input type="checkbox" checked={form.activoIds.includes(a.id)} onChange={() => toggleActivo(a.id)} className="w-4 h-4 rounded accent-teal-600" />
+                      <FlipCheckbox color="teal" checked={form.activoIds.includes(a.id)} onChange={() => toggleActivo(a.id)} />
                       <span className="font-mono text-xs font-bold text-teal-600 dark:text-teal-400">{a.codigo}</span>
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">{a.nombre}</span>
                     </label>
