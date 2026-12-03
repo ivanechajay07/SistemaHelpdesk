@@ -1,22 +1,9 @@
 let animando = false;
-let rastreandoPuntero = false;
-let origen = { x: 0, y: 0 };
-
-const rastrearPuntero = () => {
-  if (rastreandoPuntero || typeof document === 'undefined') return;
-  rastreandoPuntero = true;
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      origen = { x: event.clientX, y: event.clientY };
-    },
-    { capture: true, passive: true },
-  );
-};
 
 /**
- * Cambio de tema con un revelado circular corporativo desde el punto donde se
- * hizo clic: la nueva apariencia se expande y luego se funde con la interfaz.
+ * Cambio de tema con un fundido suave y corporativo: una capa del color destino
+ * cubre la pantalla con opacidad progresiva, se aplica el tema y la capa se
+ * desvanece dejando la nueva apariencia.
  */
 export function animateThemeSwitch(nextDark: boolean, apply: () => void): void {
   const reduceMotion =
@@ -29,26 +16,24 @@ export function animateThemeSwitch(nextDark: boolean, apply: () => void): void {
     return;
   }
 
-  rastrearPuntero();
   animando = true;
 
-  const reveal = document.createElement('div');
-  reveal.className = `theme-reveal ${nextDark ? 'is-dark' : 'is-light'}`;
-  reveal.style.setProperty('--reveal-x', `${origen.x}px`);
-  reveal.style.setProperty('--reveal-y', `${origen.y}px`);
-  reveal.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(reveal);
+  const fade = document.createElement('div');
+  fade.className = `theme-fade ${nextDark ? 'is-dark' : 'is-light'}`;
+  fade.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(fade);
 
-  // Fuerza el reflow para que arranque la expansión del círculo.
-  void reveal.offsetHeight;
-  reveal.classList.add('is-expanding');
+  // Fuerza el reflow para que arranque la transición de opacidad.
+  void fade.offsetHeight;
+  fade.classList.add('is-in');
 
   window.setTimeout(() => {
     apply();
-    reveal.classList.add('is-fading');
+    fade.classList.remove('is-in');
+    fade.classList.add('is-out');
     window.setTimeout(() => {
-      reveal.remove();
+      fade.remove();
       animando = false;
-    }, 240);
-  }, 470);
+    }, 260);
+  }, 180);
 }
