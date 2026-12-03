@@ -40,7 +40,7 @@ const PRIORITY_DOT: Record<string, string> = {
 export default function Dashboard() {
   const { stats: dbStats, volume, technicianStats, technicianYear, fetchDashboardData, fetchTechnicianStats } = useDashboardStore();
   const { tickets, fetchTickets } = useTicketStore();
-  const { user, hasPermission, isAdmin } = useAuthStore();
+  const { user, hasPermission, isAdmin, hasRole } = useAuthStore();
   const profileImage = useProfileImage(user?.id);
   const [isNewTicketModalOpen, setIsNewTicketModalOpen] = useState(false);
   const [activeStatus, setActiveStatus] = useState<number | null>(null);
@@ -262,9 +262,12 @@ export default function Dashboard() {
   const daysOverdue = (t: TicketModel) =>
     t.fechaVencimientoSla ? Math.max(0, Math.floor((Date.now() - new Date(t.fechaVencimientoSla).getTime()) / 86400000)) : 0;
 
+  // El técnico solo atiende tickets; no se le ofrece crearlos desde el panel.
+  const canCreateTicket = !hasRole('TECNICO') || isAdmin() || hasRole('SUPERVISOR');
+
   // ==== Atajos rápidos ====
   const quickActions = [
-    { label: 'Nuevo Ticket', desc: 'Registrar incidente', icon: Plus, path: '', action: 'new' as const, gradient: 'from-sky-500 to-blue-600', shadow: 'shadow-sky-500/30' },
+    { label: 'Nuevo Ticket', desc: 'Registrar incidente', icon: Plus, path: '', action: 'new' as const, gradient: 'from-sky-500 to-blue-600', shadow: 'shadow-sky-500/30', show: canCreateTicket },
     { label: 'Tickets', desc: 'Gestión de soporte', icon: Ticket, path: '/tickets', action: 'nav' as const, gradient: 'from-blue-500 to-blue-600', shadow: 'shadow-blue-500/30' },
     { label: 'Inventario', desc: 'Activos y traslados', icon: Boxes, path: '/inventario', action: 'nav' as const, gradient: 'from-cyan-500 to-teal-600', shadow: 'shadow-cyan-500/30', show: isAdmin() || hasPermission('INV_VIEW') },
     { label: 'Tareas', desc: 'Gestor de actividades', icon: ListTodo, path: '/tareas', action: 'nav' as const, gradient: 'from-teal-500 to-emerald-600', shadow: 'shadow-teal-500/30', show: hasPermission('TASK_MANAGE') },
@@ -335,15 +338,17 @@ export default function Dashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <button
-                onClick={() => setIsNewTicketModalOpen(true)}
-                className="group inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] font-black text-blue-700 shadow-lg shadow-black/15 hover:-translate-y-px hover:shadow-xl active:scale-95 transition-all"
-              >
-                <span className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center group-hover:rotate-90 transition-transform">
-                  <Plus className="w-3.5 h-3.5" />
-                </span>
-                Nuevo ticket
-              </button>
+              {canCreateTicket && (
+                <button
+                  onClick={() => setIsNewTicketModalOpen(true)}
+                  className="group inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] font-black text-blue-700 shadow-lg shadow-black/15 hover:-translate-y-px hover:shadow-xl active:scale-95 transition-all"
+                >
+                  <span className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center group-hover:rotate-90 transition-transform">
+                    <Plus className="w-3.5 h-3.5" />
+                  </span>
+                  Nuevo ticket
+                </button>
+              )}
               <WeatherWidget />
             </div>
           </div>
@@ -1068,13 +1073,15 @@ export default function Dashboard() {
       </div>
       </div>
 
-      <NewTicketModal 
-        isOpen={isNewTicketModalOpen} 
-        onClose={() => {
-          setIsNewTicketModalOpen(false);
-          fetchDashboardData();
-        }} 
-      />
+      {canCreateTicket && (
+        <NewTicketModal 
+          isOpen={isNewTicketModalOpen} 
+          onClose={() => {
+            setIsNewTicketModalOpen(false);
+            fetchDashboardData();
+          }} 
+        />
+      )}
     </div>
   );
 }

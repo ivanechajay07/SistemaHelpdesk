@@ -213,6 +213,41 @@ export default function DashboardLayout() {
     return Array.from(mapa.values());
   }, [recentMessages]);
 
+  // Conversaciones descartadas con swipe (por usuario y último mensaje).
+  const chatDismissKey = `chat_dismissed_${user?.id ?? 'anon'}`;
+  const [dismissedChats, setDismissedChats] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(chatDismissKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const chatFingerprint = (chat: ConversacionChat) =>
+    `${chat.ticketId}:${chat.fechaEnvio ?? ''}`;
+
+  const conversacionesVisibles = conversaciones.filter(
+    (chat) => !dismissedChats.includes(chatFingerprint(chat)),
+  );
+
+  const dismissChat = (chat: ConversacionChat) => {
+    const key = chatFingerprint(chat);
+    setDismissedChats((prev) => {
+      const next = [...prev.filter((k) => k !== key), key].slice(-200);
+      try { localStorage.setItem(chatDismissKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+    clearTicketUnread(chat.ticketId);
+  };
+
+  const unreadOculto = conversaciones
+    .filter((chat) => dismissedChats.includes(chatFingerprint(chat)))
+    .reduce((total, chat) => total + (unreadByTicket[chat.ticketId]?.noLeidos ?? 0), 0);
+
+  const totalUnreadVisible = Math.max(0, totalUnread - unreadOculto);
+
   const { isDark, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1246,9 +1281,9 @@ export default function DashboardLayout() {
                   <span className="absolute inset-0 rounded-xl bg-emerald-400/40 animate-ping" />
                 )}
                 <MessageCircle className="relative h-5 w-5" />
-                {totalUnread > 0 && (
+                {totalUnreadVisible > 0 && (
                   <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-lg shadow-emerald-500/30 border-2 border-white dark:border-slate-900">
-                    {totalUnread > 99 ? '99+' : totalUnread}
+                    {totalUnreadVisible > 99 ? '99+' : totalUnreadVisible}
                   </span>
                 )}
               </button>
@@ -1263,32 +1298,36 @@ export default function DashboardLayout() {
                       <div>
                         <h3 className="font-bold text-sm text-slate-900 dark:text-white">Mensajes de chat</h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          {totalUnread > 0
-                            ? `${totalUnread} mensaje${totalUnread !== 1 ? 's' : ''} sin leer`
+                          {totalUnreadVisible > 0
+                            ? `${totalUnreadVisible} mensaje${totalUnreadVisible !== 1 ? 's' : ''} sin leer`
                             : 'Sin mensajes pendientes'}
                         </p>
                       </div>
                     </div>
                   </div>
                   <div className="popover-scroll overflow-y-auto max-h-[380px]">
-                    {conversaciones.length === 0 ? (
+                    {conversacionesVisibles.length === 0 ? (
                       <div className="py-10 text-center">
                         <MessageCircle className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                         <p className="text-sm text-slate-500 font-medium">Sin conversaciones recientes</p>
                         <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Los mensajes nuevos aparecerán aquí al instante</p>
                       </div>
                     ) : (
-                      conversaciones.map((chat) => {
+                      conversacionesVisibles.map((chat) => {
                         const unread = unreadByTicket[chat.ticketId]?.noLeidos ?? 0;
                         return (
-                          <button
+                          <SwipeToDelete
                             key={chat.ticketId}
+                            onDelete={() => dismissChat(chat)}
+                            className="border-b border-slate-50 dark:border-slate-800/50 last:border-0"
+                          >
+                          <button
                             onClick={() => {
                               setChatOpen(false);
                               clearTicketUnread(chat.ticketId);
                               navigate(`/tickets/${chat.ticketId}`);
                             }}
-                            className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-50 dark:border-slate-800/50 last:border-0 group"
+                            className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group"
                           >
                             <div className="flex items-start gap-3">
                               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-bold text-white shadow-sm shadow-blue-500/25">
@@ -1322,6 +1361,7 @@ export default function DashboardLayout() {
                               </div>
                             </div>
                           </button>
+                          </SwipeToDelete>
                         );
                       })
                     )}
