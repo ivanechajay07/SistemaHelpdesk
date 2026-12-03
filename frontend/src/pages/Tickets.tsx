@@ -821,6 +821,16 @@ export default function Tickets() {
         />
       )}
 
+      <button
+        type="button"
+        onClick={() => setIsModalOpen(true)}
+        aria-label="Crear nuevo ticket"
+        className="lg:hidden fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-xl shadow-blue-600/40 active:scale-95 transition-transform"
+        style={{ bottom: 'calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 6.75rem)' }}
+      >
+        <Plus className="h-6 w-6" />
+      </button>
+
       <NewTicketModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <EditTicketModal isOpen={isEditModalOpen} onClose={() => { setIsEditModalOpen(false); setSelectedTicket(null); }} ticket={selectedTicket} />
       <ResolveTicketModal isOpen={isResolveModalOpen} onClose={() => { setIsResolveModalOpen(false); setSelectedTicket(null); }} onSubmit={handleResolveTicket} ticket={selectedTicket} />

@@ -16,6 +16,56 @@ import PasswordStrength from '../components/ui/PasswordStrength';
 import SparkPasswordInput from '../components/ui/SparkPasswordInput';
 import { passwordError } from '../lib/passwordPolicy';
 
+const MAX_AVATAR_FILE_BYTES = 12 * 1024 * 1024;
+const AVATAR_DIMENSION = 512;
+
+/** Redimensiona y comprime la foto para que funcione bien desde la APK. */
+function compressAvatar(file: File): Promise<{ dataUrl: string; blob: Blob }> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = Math.min(1, AVATAR_DIMENSION / Math.max(image.width, image.height));
+      const width = Math.max(1, Math.round(image.width * scale));
+      const height = Math.max(1, Math.round(image.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        reject(new Error('No se pudo procesar la imagen.'));
+        return;
+      }
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('No se pudo procesar la imagen.'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onloadend = () => resolve({ dataUrl: String(reader.result), blob });
+          reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+          reader.readAsDataURL(blob);
+        },
+        'image/jpeg',
+        0.86,
+      );
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('El archivo seleccionado no es una imagen válida.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
 export default function Settings() {
   const { user, setAuth, isAdmin } = useAuthStore();
   const { isDark, toggleTheme, autoSchedule, setAutoSchedule } = useThemeStore();
@@ -70,35 +120,51 @@ export default function Settings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Permite volver a elegir el mismo archivo en la APK.
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setProfileMessage({ type: 'error', text: 'La imagen no debe superar 2 MB.' });
+
+    if (!file.type.startsWith('image/')) {
+      setProfileMessage({ type: 'error', text: 'Selecciona una imagen JPG, PNG o WebP.' });
+      setTimeout(() => setProfileMessage(null), 4000);
       return;
     }
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64 = reader.result as string;
-      setProfileImage(base64);
-      if (user?.id) {
-        try { localStorage.setItem(`profile_image_${user.id}`, base64); } catch {}
-        window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
-      }
-      // Subir al backend para que la foto sea visible en todos los dispositivos
-      try {
-        const form = new FormData();
-        form.append('file', file);
-        await profileService.uploadAvatar(form);
-        setProfileMessage({ type: 'success', text: 'Foto de perfil actualizada.' });
-        window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
-      } catch (err: any) {
-        setProfileMessage({ type: 'error', text: err.response?.data?.message || 'No se pudo subir la foto de perfil.' });
-      }
+    if (file.size > MAX_AVATAR_FILE_BYTES) {
+      setProfileMessage({ type: 'error', text: 'La imagen no debe superar 12 MB.' });
       setTimeout(() => setProfileMessage(null), 4000);
-    };
-    reader.readAsDataURL(file);
+      return;
+    }
+
+    try {
+      // Comprime la foto del celular (puede pesar varios MB) antes de subirla.
+      const { dataUrl, blob } = await compressAvatar(file);
+      const compressed = new File([blob], `avatar-${user?.id ?? 'me'}.jpg`, {
+        type: 'image/jpeg',
+      });
+
+      setImageFile(compressed);
+      setProfileImage(dataUrl);
+      if (user?.id) {
+        try { localStorage.setItem(`profile_image_${user.id}`, dataUrl); } catch {}
+        window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
+      }
+
+      // Subir al backend para que la foto sea visible en todos los dispositivos.
+      const form = new FormData();
+      form.append('file', compressed);
+      await profileService.uploadAvatar(form);
+      setProfileMessage({ type: 'success', text: 'Foto de perfil actualizada.' });
+      window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
+    } catch (err: any) {
+      setProfileMessage({
+        type: 'error',
+        text: err?.response?.data?.message || err?.message || 'No se pudo actualizar la foto de perfil.',
+      });
+    } finally {
+      setTimeout(() => setProfileMessage(null), 4000);
+    }
   };
 
   const handleRemoveImage = () => {
@@ -413,13 +479,13 @@ export default function Settings() {
                         <UserAvatar userId={user?.id} name={`${profileData.nombre} ${profileData.apellidos}`} size={96} />
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                    <label
+                      htmlFor="profile-avatar-input"
+                      aria-label="Cambiar foto de perfil"
+                      className="absolute inset-0 rounded-full bg-black/30 opacity-100 sm:bg-black/40 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
                     >
                       <Camera className="w-6 h-6 text-white" />
-                    </button>
+                    </label>
                     {profileImage && (
                       <button
                         type="button"
@@ -430,24 +496,24 @@ export default function Settings() {
                       </button>
                     )}
                     <input
+                      id="profile-avatar-input"
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/*"
                       onChange={handleImageChange}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold">{profileData.nombre} {profileData.apellidos}</h3>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">{user?.roles?.join(', ')}</p>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mt-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                    <label
+                      htmlFor="profile-avatar-input"
+                      className="mt-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Upload className="w-3 h-3" /> Cambiar foto
-                    </button>
-                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG o WebP. Máximo 2 MB.</p>
+                    </label>
+                    <p className="text-[11px] text-slate-400 mt-0.5">JPG, PNG o WebP. La imagen se optimiza automáticamente.</p>
                   </div>
                 </div>
 
