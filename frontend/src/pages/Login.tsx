@@ -67,6 +67,7 @@ export default function Login() {
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
+  const [regTouched, setRegTouched] = useState<Record<string, boolean>>({});
   const [appVersion, setAppVersion] = useState('');
 
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -288,7 +289,21 @@ export default function Login() {
 
   const handleRegChange = (name: string, value: string) => {
     setRegData(prev => ({ ...prev, [name]: value }));
-    if (regErrors[name]) {
+
+    // Al corregir la contraseña, revalida también la confirmación.
+    if (name === 'password' && (regTouched.confirmPassword || regErrors.confirmPassword)) {
+      const confirmError = value && regData.confirmPassword && regData.confirmPassword !== value
+        ? 'Las contraseñas no coinciden'
+        : '';
+      setRegErrors(prev => {
+        const next = { ...prev };
+        if (confirmError) next.confirmPassword = confirmError;
+        else delete next.confirmPassword;
+        return next;
+      });
+    }
+
+    if (regTouched[name] || regErrors[name]) {
       const error = validateRegField(name, value);
       setRegErrors(prev => {
         const next = { ...prev };
@@ -300,6 +315,17 @@ export default function Login() {
         return next;
       });
     }
+  };
+
+  const handleRegBlur = (name: string) => {
+    setRegTouched(prev => ({ ...prev, [name]: true }));
+    const error = validateRegField(name, regData[name as keyof typeof regData]);
+    setRegErrors(prev => {
+      const next = { ...prev };
+      if (error) next[name] = error;
+      else delete next[name];
+      return next;
+    });
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -350,6 +376,7 @@ export default function Login() {
     setForgotError('');
     setRegError('');
     setRegErrors({});
+    setRegTouched({});
     setForgotEmail('');
     setRegData({ nombre: '', apellidos: '', email: '', username: '', password: '', confirmPassword: '', telefono: '', direccion: '' });
   };
@@ -1000,8 +1027,12 @@ export default function Login() {
                         <input
                           type="text"
                           required
+                          minLength={2}
+                          maxLength={100}
+                          autoComplete="given-name"
                           value={regData.nombre}
                           onChange={(e) => handleRegChange('nombre', e.target.value)}
+                          onBlur={() => handleRegBlur('nombre')}
                           className={inputRegCls(!!regErrors.nombre)}
                           placeholder="Juan"
                         />
@@ -1012,8 +1043,12 @@ export default function Login() {
                         <input
                           type="text"
                           required
+                          minLength={2}
+                          maxLength={100}
+                          autoComplete="family-name"
                           value={regData.apellidos}
                           onChange={(e) => handleRegChange('apellidos', e.target.value)}
+                          onBlur={() => handleRegBlur('apellidos')}
                           className={inputRegCls(!!regErrors.apellidos)}
                           placeholder="Pérez"
                         />
@@ -1030,8 +1065,12 @@ export default function Login() {
                         <input
                           type="email"
                           required
+                          maxLength={254}
+                          autoComplete="email"
+                          inputMode="email"
                           value={regData.email}
                           onChange={(e) => handleRegChange('email', e.target.value)}
+                          onBlur={() => handleRegBlur('email')}
                           className={`${inputRegCls(!!regErrors.email)} pl-9`}
                           placeholder="juan@correo.com"
                         />
@@ -1048,8 +1087,12 @@ export default function Login() {
                         <input
                           type="text"
                           required
+                          minLength={3}
+                          maxLength={50}
+                          autoComplete="username"
                           value={regData.username}
                           onChange={(e) => handleRegChange('username', e.target.value)}
+                          onBlur={() => handleRegBlur('username')}
                           className={`${inputRegCls(!!regErrors.username)} pl-9`}
                           placeholder="juanperez"
                         />
@@ -1096,8 +1139,12 @@ export default function Login() {
                         <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Teléfono</label>
                         <input
                           type="tel"
+                          maxLength={20}
+                          inputMode="tel"
+                          autoComplete="tel"
                           value={regData.telefono}
                           onChange={(e) => handleRegChange('telefono', e.target.value)}
+                          onBlur={() => handleRegBlur('telefono')}
                           className={inputRegCls(!!regErrors.telefono)}
                           placeholder="+52 123 456"
                         />
@@ -1107,14 +1154,23 @@ export default function Login() {
                         <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Dirección</label>
                         <input
                           type="text"
+                          maxLength={200}
+                          autoComplete="street-address"
                           value={regData.direccion}
                           onChange={(e) => handleRegChange('direccion', e.target.value)}
+                          onBlur={() => handleRegBlur('direccion')}
                           className={inputRegCls(!!regErrors.direccion)}
                           placeholder="Calle #123"
                         />
                         {regErrors.direccion && <p className="text-red-400 text-xs mt-1">{regErrors.direccion}</p>}
                       </div>
                     </div>
+
+                    {Object.keys(regErrors).length > 0 && (
+                      <p role="alert" className="text-center text-[11px] font-semibold text-red-400">
+                        Corrige los campos marcados para poder crear la cuenta.
+                      </p>
+                    )}
 
                     <button
                       type="submit"
