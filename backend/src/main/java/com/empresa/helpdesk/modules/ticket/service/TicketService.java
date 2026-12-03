@@ -54,6 +54,13 @@ public class TicketService {
     @Transactional
     public TicketResponse createTicket(TicketCreateRequest request) {
         User currentUser = getCurrentUser();
+
+        // El rol Técnico solo atiende tickets; la creación es para clientes,
+        // administradores y supervisores.
+        if (isTecnico(currentUser) && !isAdmin(currentUser) && !isSupervisor(currentUser)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "El rol Técnico solo atiende tickets; no puede crearlos.");
+        }
         
         Subcategory subcategory = subcategoryRepository.findById(request.getSubcategoriaId())
                 .orElseThrow(() -> new RuntimeException("Subcategoría no encontrada"));
