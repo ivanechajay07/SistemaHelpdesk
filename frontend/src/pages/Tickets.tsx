@@ -463,30 +463,29 @@ export default function Tickets() {
 
           {/* Desktop Table (solo en pantallas grandes; en tablet/móvil se usan tarjetas) */}
           <div className="hidden lg:block">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[1160px] text-left text-sm">
               <thead className="bg-slate-50/50 dark:bg-slate-900/20 text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-slate-800/60">
                 <tr>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider">Código</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider">Asunto</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider">Categoría</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider hidden xl:table-cell">Entidad</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider hidden xl:table-cell">Sede</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider">Estado</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider">Prioridad</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider hidden xl:table-cell">Fecha</th>
-                  <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wider text-right">Acciones</th>
+                  <th className="w-[128px] px-5 py-3 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">Código</th>
+                  <th className="min-w-[220px] px-5 py-3 font-semibold text-xs uppercase tracking-wider">Asunto</th>
+                  <th className="w-[164px] px-5 py-3 font-semibold text-xs uppercase tracking-wider">Categoría</th>
+                  <th className="w-[180px] px-5 py-3 font-semibold text-xs uppercase tracking-wider hidden xl:table-cell">Ubicación</th>
+                  <th className="w-[116px] px-5 py-3 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">Estado</th>
+                  <th className="w-[104px] px-5 py-3 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">Prioridad</th>
+                  <th className="w-[104px] px-5 py-3 font-semibold text-xs uppercase tracking-wider hidden xl:table-cell whitespace-nowrap">Fecha</th>
+                  <th className="w-[224px] px-5 py-3 font-semibold text-xs uppercase tracking-wider text-right whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                 {loading && tickets.length === 0 ? (
                   Array.from({ length: 7 }).map((_, i) => (
                     <tr key={`sk-${i}`}>
-                      <td colSpan={9} className="px-6 py-3"><Skeleton className="h-9 w-full" /></td>
+                      <td colSpan={8} className="px-5 py-3"><Skeleton className="h-9 w-full" /></td>
                     </tr>
                   ))
                 ) : filteredTickets.length === 0 && !loading ? (
                   <tr>
-                    <td colSpan={9} className="px-6 py-8">
+                    <td colSpan={8} className="px-5 py-8">
                       <EmptyState
                         icon={TicketIcon}
                         title="Sin tickets"
@@ -503,13 +502,13 @@ export default function Tickets() {
                         isTicketLocked(ticket) ? 'cursor-not-allowed' : 'cursor-pointer'
                       }`}
                     >
-                      <td className="px-6 py-3">
-                        <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100/50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400">
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <span className="inline-flex font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100/50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 whitespace-nowrap">
                           {ticket.codigo}
                         </span>
                       </td>
-                      <td className="px-6 py-3">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[200px] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" title={ticket.titulo}>
+                      <td className="px-5 py-3.5">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[260px] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" title={ticket.titulo}>
                           {ticket.titulo}
                         </span>
                         <div className="mt-1 flex items-center gap-2 flex-wrap">
@@ -521,7 +520,7 @@ export default function Tickets() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-3 text-slate-600 dark:text-slate-400 font-medium text-sm">
+                      <td className="px-5 py-3.5 text-slate-600 dark:text-slate-400 font-medium text-sm">
                         <div className="flex flex-col gap-1">
                           <span className="font-medium text-slate-700 dark:text-slate-300">
                             {ticket.subcategoriaNombre || <span className="text-slate-400 italic font-normal">Sin categoría</span>}
@@ -538,42 +537,42 @@ export default function Tickets() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-3 hidden xl:table-cell">
-                        {ticket.entidad ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            <Building2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                            <span className="truncate max-w-[130px]" title={ticket.entidad}>{ticket.entidad}</span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
-                        )}
+                      <td className="px-5 py-3.5 hidden xl:table-cell">
+                        <div className="flex flex-col gap-1.5">
+                          {ticket.entidad ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              <Building2 className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                              <span className="truncate max-w-[150px]" title={ticket.entidad}>{ticket.entidad}</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">Sin entidad</span>
+                          )}
+                          {ticket.sede ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                              <span className="truncate max-w-[150px]" title={ticket.sede}>{ticket.sede}</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">Sin sede</span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-6 py-3 hidden xl:table-cell">
-                        {ticket.sede ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                            <span className="truncate max-w-[130px]" title={ticket.sede}>{ticket.sede}</span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-3">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold shadow-sm ${getStatusBadge(ticket.estado)}`}>
-                          {ticket.estado.replace('_', ' ')}
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold shadow-sm whitespace-nowrap ${getStatusBadge(ticket.estado)}`}>
+                          {ticket.estado.replaceAll('_', ' ')}
                         </span>
                       </td>
-                      <td className="px-6 py-3">
+                      <td className="px-5 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full shadow-[0_0_6px_currentColor] ${getPriorityColor(ticket.prioridad)}`} />
                           <span className="font-semibold text-slate-700 dark:text-slate-300 text-xs">{ticket.prioridad}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-3 text-slate-500 dark:text-slate-400 font-medium text-xs hidden xl:table-cell">
+                      <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400 font-medium text-xs hidden xl:table-cell whitespace-nowrap">
                         {new Date(ticket.fechaCreacion).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
-                      <td className="px-6 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1 flex-nowrap">
                           <ActionButton
                             label={isTicketLocked(ticket)
                               ? 'Disponible cuando se asigne un técnico'
@@ -583,7 +582,7 @@ export default function Tickets() {
                             disabled={isTicketLocked(ticket)}
                             badge={unreadFor(ticket)}
                             onClick={(e) => { e.stopPropagation(); openTicket(ticket); }}
-                            className={`p-2 rounded-lg transition-colors ${
+                            className={`p-1.5 rounded-lg transition-colors ${
                               isTicketLocked(ticket)
                                 ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
                                 : 'text-blue-600 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20'
@@ -595,7 +594,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Reactivar ticket"
                               onClick={(e) => { e.stopPropagation(); handleReactivateTicket(ticket.id); }}
-                              className="p-2 text-cyan-600 bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-cyan-600 bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 rounded-lg transition-colors"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                             </ActionButton>
@@ -604,7 +603,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Confirmar solución"
                               onClick={(e) => { e.stopPropagation(); handleConfirmTicket(ticket.id); }}
-                              className="p-2 text-teal-600 bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/10 dark:hover:bg-teal-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-teal-600 bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/10 dark:hover:bg-teal-500/20 rounded-lg transition-colors"
                             >
                               <ThumbsUp className="w-3.5 h-3.5" />
                             </ActionButton>
@@ -613,7 +612,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Asignar técnico"
                               onClick={(e) => { e.stopPropagation(); setSelectedTicket(ticket); setIsAssignModalOpen(true); }}
-                              className="p-2 text-sky-600 bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/10 dark:hover:bg-sky-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-sky-600 bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/10 dark:hover:bg-sky-500/20 rounded-lg transition-colors"
                             >
                               <UserCheck className="w-3.5 h-3.5" />
                             </ActionButton>
@@ -622,7 +621,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Resolver"
                               onClick={(e) => { e.stopPropagation(); setSelectedTicket(ticket); setIsResolveModalOpen(true); }}
-                              className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
                             >
                               <CheckCircle className="w-3.5 h-3.5" />
                             </ActionButton>
@@ -631,7 +630,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Editar"
                               onClick={(e) => { e.stopPropagation(); setSelectedTicket(ticket); setIsEditModalOpen(true); }}
-                              className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 rounded-lg transition-colors"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </ActionButton>
@@ -640,7 +639,7 @@ export default function Tickets() {
                             <ActionButton
                               label="Eliminar"
                               onClick={(e) => { e.stopPropagation(); handleDeleteTicket(ticket.id); }}
-                              className="p-2 text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-lg transition-colors"
+                              className="p-1.5 text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-lg transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </ActionButton>
