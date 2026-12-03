@@ -1,9 +1,9 @@
-let limpiarTimer: number | null = null;
+import { flushSync } from 'react-dom';
 
 /**
- * Cambio de tema con transición de colores nativa y sutil (sin capas que
- * oscurezcan la interfaz). Se activa una clase temporal que interpola fondos,
- * bordes, textos e iconos durante ~240 ms y luego se retira.
+ * Cambio de tema con crossfade de toda la vista usando la View Transitions API.
+ * El navegador captura una instantánea y la funde en GPU: es fluido incluso en
+ * la APK. Si el WebView no la soporta, el cambio se aplica al instante.
  */
 export function animateThemeSwitch(_nextDark: boolean, apply: () => void): void {
   const reduceMotion =
@@ -15,17 +15,13 @@ export function animateThemeSwitch(_nextDark: boolean, apply: () => void): void 
     return;
   }
 
-  const root = document.documentElement;
-  root.classList.add('theme-transitioning');
-  // Asegura que el navegador registre los colores actuales antes del cambio.
-  void root.offsetHeight;
-
-  requestAnimationFrame(() => {
+  if (typeof document.startViewTransition !== 'function') {
     apply();
-    if (limpiarTimer) window.clearTimeout(limpiarTimer);
-    limpiarTimer = window.setTimeout(() => {
-      root.classList.remove('theme-transitioning');
-      limpiarTimer = null;
-    }, 280);
+    return;
+  }
+
+  document.startViewTransition(() => {
+    // flushSync garantiza que React pinte el nuevo tema antes de la captura.
+    flushSync(() => apply());
   });
 }
