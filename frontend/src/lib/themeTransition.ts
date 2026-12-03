@@ -1,39 +1,31 @@
-let animando = false;
+let limpiarTimer: number | null = null;
 
 /**
- * Cambio de tema con un fundido suave y corporativo: una capa del color destino
- * cubre la pantalla con opacidad progresiva, se aplica el tema y la capa se
- * desvanece dejando la nueva apariencia.
+ * Cambio de tema con transición de colores nativa y sutil (sin capas que
+ * oscurezcan la interfaz). Se activa una clase temporal que interpola fondos,
+ * bordes, textos e iconos durante ~240 ms y luego se retira.
  */
-export function animateThemeSwitch(nextDark: boolean, apply: () => void): void {
+export function animateThemeSwitch(_nextDark: boolean, apply: () => void): void {
   const reduceMotion =
-    typeof window !== 'undefined' &&
+    typeof window === 'undefined' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (animando) return;
   if (reduceMotion || typeof document === 'undefined') {
     apply();
     return;
   }
 
-  animando = true;
+  const root = document.documentElement;
+  root.classList.add('theme-transitioning');
+  // Asegura que el navegador registre los colores actuales antes del cambio.
+  void root.offsetHeight;
 
-  const fade = document.createElement('div');
-  fade.className = `theme-fade ${nextDark ? 'is-dark' : 'is-light'}`;
-  fade.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(fade);
-
-  // Fuerza el reflow para que arranque la transición de opacidad.
-  void fade.offsetHeight;
-  fade.classList.add('is-in');
-
-  window.setTimeout(() => {
+  requestAnimationFrame(() => {
     apply();
-    fade.classList.remove('is-in');
-    fade.classList.add('is-out');
-    window.setTimeout(() => {
-      fade.remove();
-      animando = false;
-    }, 260);
-  }, 180);
+    if (limpiarTimer) window.clearTimeout(limpiarTimer);
+    limpiarTimer = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+      limpiarTimer = null;
+    }, 280);
+  });
 }
