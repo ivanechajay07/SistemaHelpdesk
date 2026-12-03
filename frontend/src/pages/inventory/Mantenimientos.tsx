@@ -5,6 +5,7 @@ import {
 import { useToast } from '../../components/ui/Toast';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../../components/ui/FormModal';
+import DatePicker from '../../components/ui/DatePicker';
 import Pagination from '../../components/ui/Pagination';
 import DataTable from '../../components/ui/DataTable';
 import Button from '../../components/ui/Button';
@@ -315,7 +316,7 @@ export default function Mantenimientos() {
                   </select>
                 </label>
                 <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Fecha *</span>
-                  <input type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} className={inputCls} />
+                  <DatePicker value={form.fecha} onChange={(value) => setForm({ ...form, fecha: value })} className={inputCls} placeholder="dd/mm/aaaa" />
                 </label>
               </div>
               <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Técnico</span>
@@ -332,7 +333,7 @@ export default function Mantenimientos() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Próxima revisión</span>
-                  <input type="date" value={form.proximaRevision || ''} onChange={(e) => setForm({ ...form, proximaRevision: e.target.value })} className={inputCls} />
+                  <DatePicker value={form.proximaRevision || ''} onChange={(value) => setForm({ ...form, proximaRevision: value })} className={inputCls} placeholder="dd/mm/aaaa" />
                 </label>
                 <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Costo (S/)</span>
                   <input type="number" value={form.costo ?? ''} onChange={(e) => setForm({ ...form, costo: e.target.value === '' ? undefined : Number(e.target.value) })} className={inputCls} />
@@ -436,7 +437,7 @@ export default function Mantenimientos() {
             <input type="number" value={informe.costo ?? ''} onChange={(e) => setInforme({ ...informe, costo: e.target.value === '' ? undefined : Number(e.target.value) })} className={inputCls} />
           </label>
           <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Próxima revisión</span>
-            <input type="date" value={informe.proximaRevision} onChange={(e) => setInforme({ ...informe, proximaRevision: e.target.value })} className={inputCls} />
+            <DatePicker value={informe.proximaRevision} onChange={(value) => setInforme({ ...informe, proximaRevision: value })} className={inputCls} placeholder="dd/mm/aaaa" />
           </label>
         </div>
         <label className="block"><span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Observaciones</span>

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { animateThemeSwitch } from '../lib/themeTransition';
 
 const THEME_KEY = 'theme';
 const AUTO_KEY = 'themeAuto';
@@ -37,14 +38,17 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     isDark: initialIsDark,
     autoSchedule,
 
-    toggleTheme: () =>
-      set((state) => {
-        // Con el horario automático activo, el tema lo controla la hora.
-        if (state.autoSchedule) return state;
-        const newIsDark = !state.isDark;
+    toggleTheme: () => {
+      const state = get();
+      // Con el horario automático activo, el tema lo controla la hora.
+      if (state.autoSchedule) return;
+      const newIsDark = !state.isDark;
+      // La nueva apariencia cae como una cortina antes de aplicarse.
+      animateThemeSwitch(newIsDark, () => {
         localStorage.setItem(THEME_KEY, newIsDark ? 'dark' : 'light');
-        return { isDark: newIsDark };
-      }),
+        set({ isDark: newIsDark });
+      });
+    },
 
     setAutoSchedule: (enabled) => {
       localStorage.setItem(AUTO_KEY, enabled ? 'true' : 'false');

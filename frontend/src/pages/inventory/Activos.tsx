@@ -10,6 +10,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useToast } from '../../components/ui/Toast';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../../components/ui/FormModal';
+import DatePicker from '../../components/ui/DatePicker';
 import Pagination from '../../components/ui/Pagination';
 import DataTable from '../../components/ui/DataTable';
 import InventoryPageHeader from './InventoryPageHeader';
@@ -444,25 +445,32 @@ export default function Activos() {
                   {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre} — {s.entidadNombre}</option>)}
                 </select>
               </Field>
-              <Field label="Marca"><input value={form.marca} onChange={(e) => setForm({ ...form, marca: e.target.value })} className={inputCls} /></Field>
-              <Field label="Modelo"><input value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })} className={inputCls} /></Field>
-              <Field label="Número de serie"><input value={form.numeroSerie} onChange={(e) => setForm({ ...form, numeroSerie: e.target.value })} className={inputCls} /></Field>
-              <Field label="Código patrimonial"><input value={form.codigoPatrimonial} onChange={(e) => setForm({ ...form, codigoPatrimonial: e.target.value })} className={inputCls} /></Field>
-              <Field label="Área / Dependencia"><input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} className={inputCls} /></Field>
-              <Field label="Ubicación física"><input value={form.ubicacionFisica} onChange={(e) => setForm({ ...form, ubicacionFisica: e.target.value })} className={inputCls} /></Field>
+              <Field label="Marca"><input value={form.marca} onChange={(e) => setForm({ ...form, marca: e.target.value })} className={inputCls} placeholder="Ej. Lenovo" /></Field>
+              <Field label="Modelo"><input value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })} className={inputCls} placeholder="Ej. ThinkPad T14" /></Field>
+              <Field label="Número de serie"><input value={form.numeroSerie} onChange={(e) => setForm({ ...form, numeroSerie: e.target.value })} className={inputCls} placeholder="Ej. SN-123456789" /></Field>
+              <Field label="Código patrimonial"><input value={form.codigoPatrimonial} onChange={(e) => setForm({ ...form, codigoPatrimonial: e.target.value })} className={inputCls} placeholder="Ej. PAT-2026-001" /></Field>
+              <Field label="Área / Dependencia"><input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} className={inputCls} placeholder="Ej. Sistemas" /></Field>
+              <Field label="Ubicación física"><input value={form.ubicacionFisica} onChange={(e) => setForm({ ...form, ubicacionFisica: e.target.value })} className={inputCls} placeholder="Ej. Piso 2 - Oficina 204" /></Field>
               <Field label="Responsable">
                 <select value={form.responsableId ?? ''} onChange={(e) => setForm({ ...form, responsableId: Number(e.target.value) || undefined })} className={inputCls}>
                   <option value="">Sin asignar</option>
                   {users.filter((u) => u.roles?.some((r) => ['TECNICO', 'SUPERVISOR', 'ADMIN'].includes(r.toUpperCase()))).map((u) => <option key={u.id} value={u.id}>{u.nombre} {u.apellidos}</option>)}
                 </select>
               </Field>
-              <Field label="Cargo del responsable"><input value={form.cargoResponsable} onChange={(e) => setForm({ ...form, cargoResponsable: e.target.value })} className={inputCls} /></Field>
-              <Field label="Proveedor"><input value={form.proveedor} onChange={(e) => setForm({ ...form, proveedor: e.target.value })} className={inputCls} /></Field>
-              <Field label="N° factura / compra"><input value={form.numeroFactura} onChange={(e) => setForm({ ...form, numeroFactura: e.target.value })} className={inputCls} /></Field>
+              <Field label="Cargo del responsable"><input value={form.cargoResponsable} onChange={(e) => setForm({ ...form, cargoResponsable: e.target.value })} className={inputCls} placeholder="Ej. Analista de soporte" /></Field>
+              <Field label="Proveedor"><input value={form.proveedor} onChange={(e) => setForm({ ...form, proveedor: e.target.value })} className={inputCls} placeholder="Ej. CompuCenter" /></Field>
+              <Field label="N° factura / compra"><input value={form.numeroFactura} onChange={(e) => setForm({ ...form, numeroFactura: e.target.value })} className={inputCls} placeholder="Ej. F001-000123" /></Field>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Fecha de compra"><input type="date" value={form.fechaCompra} onChange={(e) => setForm({ ...form, fechaCompra: e.target.value })} className={inputCls} /></Field>
+                <Field label="Fecha de compra">
+                  <DatePicker
+                    value={form.fechaCompra}
+                    onChange={(value) => setForm({ ...form, fechaCompra: value })}
+                    className={inputCls}
+                    placeholder="dd/mm/aaaa"
+                  />
+                </Field>
                 <Field label="Costo (S/)">
-                  <input type="number" value={form.costo ?? ''} onChange={(e) => setForm({ ...form, costo: e.target.value === '' ? undefined : Number(e.target.value) })} className={inputCls} />
+                  <input type="number" value={form.costo ?? ''} onChange={(e) => setForm({ ...form, costo: e.target.value === '' ? undefined : Number(e.target.value) })} className={inputCls} placeholder="0.00" />
                 </Field>
               </div>
               <div className="flex items-end pb-1">
@@ -472,7 +480,14 @@ export default function Activos() {
                 </label>
               </div>
               {form.tieneGarantia && (
-                <Field label="Vencimiento de garantía"><input type="date" value={form.garantiaVencimiento} onChange={(e) => setForm({ ...form, garantiaVencimiento: e.target.value })} className={inputCls} /></Field>
+                <Field label="Vencimiento de garantía">
+                  <DatePicker
+                    value={form.garantiaVencimiento}
+                    onChange={(value) => setForm({ ...form, garantiaVencimiento: value })}
+                    className={inputCls}
+                    placeholder="dd/mm/aaaa"
+                  />
+                </Field>
               )}
 
               {/* Especificaciones */}

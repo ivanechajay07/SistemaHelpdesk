@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-react';
 
 const PAGE_SIZES = [10, 25, 50];
@@ -38,6 +39,15 @@ function getPageList(current: number, totalPages: number): (number | '…')[] {
   return out;
 }
 
+interface HighlightRect {
+  left: number;
+  width: number;
+}
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /**
  * Barra de paginación numérica reutilizable:
  * selector de filas por página (10/25/50), botones numerados compactos
@@ -58,6 +68,80 @@ export default function Pagination({
   const start = count === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const end = Math.min(safePage * pageSize, count);
 
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const highlightRef = useRef<HTMLSpanElement>(null);
+  const pageRefs = useRef(new Map<number, HTMLButtonElement>());
+  const lastRectRef = useRef<HighlightRect | null>(null);
+  const lastPageRef = useRef(safePage);
+  const pendingStretchRef = useRef<number | null>(null);
+  const [highlight, setHighlight] = useState<HighlightRect | null>(null);
+
+  const measure = useCallback(() => {
+    const container = pagesRef.current;
+    const target = pageRefs.current.get(safePage);
+    if (!container || !target) {
+      setHighlight(null);
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const next: HighlightRect = {
+      left: targetRect.left - containerRect.left,
+      width: targetRect.width,
+    };
+
+    const previous = lastRectRef.current;
+    if (previous && lastPageRef.current !== safePage) {
+      // Más distancia recorrida = más estiramiento elástico.
+      const distance = Math.abs(previous.left - next.left);
+      pendingStretchRef.current = Math.min(0.32, 0.1 + distance / 420);
+      lastPageRef.current = safePage;
+    }
+
+    lastRectRef.current = next;
+    setHighlight((current) =>
+      current && current.left === next.left && current.width === next.width ? current : next,
+    );
+  }, [safePage]);
+
+  useLayoutEffect(() => {
+    measure();
+  }, [measure, totalPages, pageSize]);
+
+  // Reposiciona si cambia el tamaño de la pantalla o de la botonera.
+  useEffect(() => {
+    const container = pagesRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [measure]);
+
+  // Estiramiento elástico del resaltado al cambiar de página.
+  useEffect(() => {
+    const element = highlightRef.current;
+    const stretch = pendingStretchRef.current;
+    if (!element || !highlight || stretch == null) return;
+    pendingStretchRef.current = null;
+    if (prefersReducedMotion()) return;
+
+    element.animate(
+      [
+        { transform: 'scaleX(1)' },
+        { transform: `scaleX(${1 + stretch})`, offset: 0.42 },
+        { transform: 'scaleX(1)' },
+      ],
+      {
+        duration: 480,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    );
+  }, [highlight]);
+
   const btnBase =
     'inline-flex h-8 min-w-[32px] px-1.5 items-center justify-center rounded-lg text-xs font-bold transition-all duration-200 active:scale-90 disabled:opacity-35 disabled:pointer-events-none';
   const btnIdle =
@@ -66,6 +150,11 @@ export default function Pagination({
   const changePage = (p: number) => {
     if (p < 1 || p > totalPages || p === safePage) return;
     onPageChange(p);
+  };
+
+  const registerPage = (p: number) => (element: HTMLButtonElement | null) => {
+    if (element) pageRefs.current.set(p, element);
+    else pageRefs.current.delete(p);
   };
 
   return (
@@ -122,26 +211,39 @@ export default function Pagination({
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          {getPageList(safePage, totalPages).map((p, i) =>
-            p === '…' ? (
-              <span key={`e-${i}`} className="px-1 text-slate-400 dark:text-slate-500 text-xs font-black select-none">
-                …
-              </span>
-            ) : (
-              <button
-                key={p}
-                onClick={() => changePage(p)}
-                aria-current={p === safePage ? 'page' : undefined}
-                className={`${btnBase} ${
-                  p === safePage
-                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/30 scale-[1.05]'
-                    : btnIdle
-                }`}
-              >
-                {p}
-              </button>
-            )
-          )}
+          <div ref={pagesRef} className="relative flex items-center gap-1">
+            {highlight && (
+              <span
+                ref={highlightRef}
+                aria-hidden="true"
+                className="pagination-highlight pointer-events-none absolute top-0 z-0 h-8 rounded-lg bg-gradient-to-r from-blue-600 to-sky-500 shadow-md shadow-blue-500/30"
+                style={{ left: highlight.left, width: highlight.width }}
+              />
+            )}
+
+            {getPageList(safePage, totalPages).map((p, i) =>
+              p === '…' ? (
+                <span
+                  key={`e-${i}`}
+                  className="relative z-10 px-1 text-slate-400 dark:text-slate-500 text-xs font-black select-none"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  ref={registerPage(p)}
+                  onClick={() => changePage(p)}
+                  aria-current={p === safePage ? 'page' : undefined}
+                  className={`${btnBase} relative z-10 ${
+                    p === safePage ? 'text-white' : btnIdle
+                  }`}
+                >
+                  {p}
+                </button>
+              )
+            )}
+          </div>
 
           <button
             onClick={() => changePage(safePage + 1)}

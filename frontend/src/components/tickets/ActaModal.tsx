@@ -5,6 +5,7 @@ import { actaService } from '../../services/actaService';
 import { useAuthStore } from '../../store/authStore';
 import type { Ticket } from '../../store/ticketStore';
 import SignaturePad from '../ui/SignaturePad';
+import DatePicker from '../ui/DatePicker';
 import { generarActaPdf } from '../../lib/actaPdf';
 import { descargarPdf } from '../../lib/nativeFiles';
 import { useToast } from '../ui/Toast';
@@ -343,11 +344,11 @@ export default function ActaModal({ isOpen, onClose, ticket }: ActaModalProps) {
               <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
                 <MapPin className="w-3.5 h-3.5" /> Fecha de conformidad *
               </label>
-              <input
-                type="date"
-                className={inputCls('fecha')}
+              <DatePicker
                 value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
+                onChange={setFecha}
+                className={inputCls('fecha')}
+                placeholder="dd/mm/aaaa"
               />
               {errors.fecha && <p className="text-red-500 text-xs mt-1">{errors.fecha}</p>}
             </div>
