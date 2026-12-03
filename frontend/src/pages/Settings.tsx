@@ -8,7 +8,7 @@ import { profileService } from '../services/profileService';
 import { settingsService } from '../services/settingsService';
 import { QRCodeSVG } from 'qrcode.react';
 import { PROFILE_IMAGE_EVENT } from '../lib/hooks';
-import { avatarUrl } from '../lib/avatar';
+import { avatarUrl, loadAvatarBackup, saveAvatarBackup, removeAvatarBackup } from '../lib/avatar';
 import ConfirmDialog, { type DialogVariant } from '../components/ui/ConfirmDialog';
 import UserAvatar from '../components/ui/UserAvatar';
 import PageHeader from '../components/ui/PageHeader';
@@ -106,15 +106,26 @@ export default function Settings() {
   const [profilePassword, setProfilePassword] = useState('');
   const emailChanged = !!user?.email && profileData.email.trim().toLowerCase() !== user.email.toLowerCase();
 
-  // En otro dispositivo no hay copia local: muestra el avatar guardado en el servidor.
+  // En otro dispositivo no hay copia local: usa la copia nativa o el servidor.
   useEffect(() => {
-    if (!user?.id || profileImage) return;
+    if (!user?.id) return;
     let active = true;
-    const url = avatarUrl(user.id);
-    if (!url) return;
-    const probe = new Image();
-    probe.onload = () => { if (active) setProfileImage(url); };
-    probe.src = url;
+
+    if (!profileImage) {
+      void loadAvatarBackup(user.id).then((persisted) => {
+        if (!active || !persisted) return;
+        setProfileImage(persisted);
+        try { localStorage.setItem(`profile_image_${user.id}`, persisted); } catch {}
+      });
+
+      const url = avatarUrl(user.id);
+      if (url) {
+        const probe = new Image();
+        probe.onload = () => { if (active) setProfileImage(url); };
+        probe.src = url;
+      }
+    }
+
     return () => { active = false; };
     // Solo al entrar o cambiar de usuario.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,6 +159,7 @@ export default function Settings() {
       setProfileImage(dataUrl);
       if (user?.id) {
         try { localStorage.setItem(`profile_image_${user.id}`, dataUrl); } catch {}
+        void saveAvatarBackup(user.id, dataUrl);
         window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
       }
 
@@ -172,6 +184,7 @@ export default function Settings() {
     setImageFile(null);
     if (user?.id) {
       try { localStorage.removeItem(`profile_image_${user.id}`); } catch {}
+      void removeAvatarBackup(user.id);
       window.dispatchEvent(new Event(PROFILE_IMAGE_EVENT));
     }
     if (fileInputRef.current) fileInputRef.current.value = '';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
-import { avatarUrl } from './avatar';
+import { avatarUrl, loadAvatarBackup } from './avatar';
 
 /**
  * Paginación client-side sobre un arreglo ya filtrado.
@@ -68,6 +68,18 @@ export function useProfileImage(userId?: number | null): string | null {
 
   useEffect(() => {
     let active = true;
+
+    const local = getProfileImage(userId);
+    if (local) setImage(local);
+
+    // APK: si el WebView perdió localStorage, restaura la copia nativa.
+    void loadAvatarBackup(userId).then((persisted) => {
+      if (!active || !persisted) return;
+      if (!getProfileImage(userId) && userId) {
+        try { localStorage.setItem(`profile_image_${userId}`, persisted); } catch {}
+        setImage(persisted);
+      }
+    });
 
     // Si el servidor tiene avatar (subido desde otro dispositivo), se usa esa
     // URL; la copia local queda solo como respaldo inmediato.
