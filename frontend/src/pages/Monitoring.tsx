@@ -7,6 +7,7 @@ import {
 import PageHeader from '../components/ui/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import FormModal, { SectionTitle } from '../components/ui/FormModal';
+import FlipCheckbox from '../components/ui/FlipCheckbox';
 import { useMonitoringStore, type MonitoredTarget, type MonitoredTargetRequest, type TargetType } from '../store/monitoringStore';
 import { useAuthStore } from '../store/authStore';
 import ConfirmDialog, { type DialogVariant } from '../components/ui/ConfirmDialog';
@@ -469,9 +470,8 @@ export default function Monitoring() {
                 </div>
               </div>
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={form.activo}
-                  onChange={(e) => setForm({ ...form, activo: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600" />
+                <FlipCheckbox color="emerald" checked={form.activo}
+                  onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
                 <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Monitoreo activo</span>
               </label>
               <p className="text-[11px] text-slate-400 leading-relaxed bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-xl p-3">

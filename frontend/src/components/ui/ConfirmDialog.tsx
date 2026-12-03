@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle, Info, X } from 'lucide-react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { useDialogPresence } from '../../lib/useDialogPresence';
 
 export type DialogVariant = 'warning' | 'danger' | 'success' | 'error' | 'info';
 
@@ -60,15 +61,16 @@ export default function ConfirmDialog({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useDialogA11y(isOpen, onClose);
+  const { mounted, closing } = useDialogPresence(isOpen);
 
-  if (!isOpen) return null;
+  if (!mounted) return null;
 
   const config = variantConfig[variant];
   const Icon = config.icon;
   const isConfirmation = typeof onConfirm === 'function';
 
   return (
-    <div className="modal-safe fixed inset-0 z-[100] flex items-start sm:items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 anim-fade-in">
+    <div className={`modal-safe fixed inset-0 z-[100] flex items-start sm:items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 dialog-backdrop${closing ? ' is-closing' : ''}`}>
       <div
         ref={panelRef}
         role="dialog"
@@ -76,7 +78,7 @@ export default function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="my-auto relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden anim-scale-in focus:outline-none"
+        className="my-auto relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden dialog-panel focus:outline-none"
       >
 
         {/* Barra superior de color según variante */}

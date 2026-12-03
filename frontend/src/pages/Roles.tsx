@@ -3,6 +3,7 @@ import { useRoleStore, type Role } from '../store/roleStore';
 import { useToast } from '../components/ui/Toast';
 import { Shield, ShieldAlert, Check, Ticket, ListTodo, Boxes, Users, Settings2, Building2, Layers, FileText, Puzzle, Activity } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
+import FlipCheckbox from '../components/ui/FlipCheckbox';
 
 // Agrupación de permisos por módulo del sistema (lo que cada rol podrá visualizar).
 // El orden de los grupos sigue el orden del menú lateral.
@@ -171,11 +172,10 @@ export default function Roles() {
                                 }`}
                               >
                                 <div className="flex h-5 items-center">
-                                  <input
-                                    type="checkbox"
+                                  <FlipCheckbox
+                                    color="blue"
                                     checked={isActive}
                                     onChange={() => togglePermission(permission.id)}
-                                    className="w-4 h-4 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600"
                                   />
                                 </div>
                                 <div className="flex flex-col">
@@ -220,11 +220,10 @@ export default function Roles() {
                                 }`}
                               >
                                 <div className="flex h-5 items-center">
-                                  <input
-                                    type="checkbox"
+                                  <FlipCheckbox
+                                    color="blue"
                                     checked={isActive}
                                     onChange={() => togglePermission(permission.id)}
-                                    className="w-4 h-4 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600"
                                   />
                                 </div>
                                 <div className="flex flex-col">

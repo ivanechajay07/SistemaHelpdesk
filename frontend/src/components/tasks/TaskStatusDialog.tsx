@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { useDialogPresence } from '../../lib/useDialogPresence';
 import {
   X, Play, CheckCircle2, Loader2, CalendarDays, ImagePlus, Trash2, FileDown, Images, Save,
 } from 'lucide-react';
@@ -56,7 +57,11 @@ const compressImage = (file: File): Promise<string> =>
  * Diálogo para el técnico asignado: registra evidencia fotográfica del avance
  * y del trabajo realizado, actualiza el estado y exporta el informe en PDF.
  */
-export default function TaskStatusDialog({ isOpen, onClose, task }: Props) {
+export default function TaskStatusDialog({ isOpen, onClose, task: taskProp }: Props) {
+  // Conserva la última tarea para poder animar el cierre aunque el padre la limpie.
+  const taskRef = useRef(taskProp);
+  if (taskProp) taskRef.current = taskProp;
+  const task = taskProp ?? taskRef.current;
   const { updateTaskStatus, fetchTaskEvidence, addTaskEvidence, deleteTaskEvidence } = useTaskStore();
   const { user, isAdmin, hasRole } = useAuthStore();
   const toast = useToast();
@@ -96,8 +101,9 @@ export default function TaskStatusDialog({ isOpen, onClose, task }: Props) {
 
   const titleId = useId();
   const panelRef = useDialogA11y(isOpen, onClose);
+  const { mounted, closing } = useDialogPresence(isOpen);
 
-  if (!isOpen || !task) return null;
+  if (!mounted || !task) return null;
 
   const handleAddFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -238,14 +244,14 @@ export default function TaskStatusDialog({ isOpen, onClose, task }: Props) {
     );
 
   return (
-    <div className="modal-safe fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm anim-fade-in" onClick={onClose}>
+    <div className={`modal-safe fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm dialog-backdrop${closing ? ' is-closing' : ''}`} onClick={onClose}>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-lg max-h-[calc(100dvh-2rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col focus:outline-none"
+        className="dialog-panel w-full max-w-lg max-h-[calc(100dvh-2rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera */}

@@ -217,6 +217,8 @@ export default function DashboardLayout() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarAnimating, setSidebarAnimating] = useState(false);
+  const sidebarFirstFxRef = useRef(true);
   const [notifOpen, setNotifOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [moreNavOpen, setMoreNavOpen] = useState(false);
@@ -226,6 +228,18 @@ export default function DashboardLayout() {
   const moreNavButtonRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const userMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Borde elástico del sidebar: se estira al abrir/cerrar y luego ondula hasta
+  // quedar plano. Funciona igual en web y en la APK.
+  useEffect(() => {
+    if (sidebarFirstFxRef.current) {
+      sidebarFirstFxRef.current = false;
+      return;
+    }
+    setSidebarAnimating(true);
+    const timer = window.setTimeout(() => setSidebarAnimating(false), 640);
+    return () => window.clearTimeout(timer);
+  }, [sidebarOpen, collapsed]);
 
   const closeMoreNav = () => {
     setMoreNavOpen(false);
@@ -835,6 +849,11 @@ export default function DashboardLayout() {
       <aside className={`fixed lg:relative inset-y-0 left-0 z-50 ${sidebarWidth} safe-top flex flex-col border-r border-slate-200/70 bg-white/85 backdrop-blur-xl transition-all duration-300 ease-in-out dark:border-slate-800/70 dark:bg-slate-950/80 ${
         sidebarOpen ? 'translate-x-0 shadow-2xl shadow-slate-950/30' : '-translate-x-full lg:translate-x-0'
       }`}>
+        {/* Borde de goma: se abomba al deslizarse y vibra hasta aplanarse */}
+        <span
+          aria-hidden="true"
+          className={`sidebar-rubber-edge${sidebarAnimating ? ' is-active' : ''}`}
+        />
         {/* Halo decorativo superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.14),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.10),transparent_70%)]" />
 

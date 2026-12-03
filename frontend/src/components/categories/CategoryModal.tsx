@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, Plus, Trash2 } from 'lucide-react';
 import FormModal, { SectionTitle } from '../ui/FormModal';
+import FlipCheckbox from '../ui/FlipCheckbox';
 import type { Category, Subcategory } from '../../store/categoryStore';
 
 interface CategoryModalProps {
@@ -156,12 +157,11 @@ export function CategoryModal({ isOpen, onClose, onSubmit, category }: CategoryM
             {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
           </div>
           <div className="flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              id="catActive" 
+            <FlipCheckbox
+              id="catActive"
+              color="sky"
               checked={formData.active}
               onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-              className="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500"
             />
             <label htmlFor="catActive" className="text-sm font-medium">Categoría Activa</label>
           </div>

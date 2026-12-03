@@ -11,6 +11,7 @@ import { useToast } from '../../components/ui/Toast';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FormModal, { SectionTitle } from '../../components/ui/FormModal';
 import DatePicker from '../../components/ui/DatePicker';
+import FlipCheckbox from '../../components/ui/FlipCheckbox';
 import Pagination from '../../components/ui/Pagination';
 import DataTable from '../../components/ui/DataTable';
 import InventoryPageHeader from './InventoryPageHeader';
@@ -475,7 +476,7 @@ export default function Activos() {
               </div>
               <div className="flex items-end pb-1">
                 <label className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input type="checkbox" checked={form.tieneGarantia} onChange={(e) => setForm({ ...form, tieneGarantia: e.target.checked })} className="w-4 h-4 rounded accent-emerald-600" />
+                  <FlipCheckbox color="emerald" checked={form.tieneGarantia} onChange={(e) => setForm({ ...form, tieneGarantia: e.target.checked })} />
                   Tiene garantía
                 </label>
               </div>
@@ -621,7 +622,13 @@ function DetallePanel({ activo, onClose, onQr }: { activo: any; onClose: () => v
 
 function QrModal({ qr, onClose }: { qr: { token: string; codigo: string }; onClose: () => void }) {
   const titleId = useId();
-  const panelRef = useDialogA11y(true, onClose);
+  const [closing, setClosing] = useState(false);
+  const handleClose = () => {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(onClose, 190);
+  };
+  const panelRef = useDialogA11y(true, handleClose);
   // URL pública real: en la APK el origen del WebView es localhost, así que se
   // usa la URL del backend/nginx para que el QR funcione en otros dispositivos.
   const publicBase = publicAppUrl();
@@ -629,20 +636,20 @@ function QrModal({ qr, onClose }: { qr: { token: string; codigo: string }; onClo
     ? `${publicBase}/qr/${qr.token}`
     : qr.codigo;
   return (
-    <div className="modal-safe fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 anim-fade-in">
+    <div className={`modal-safe fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 dialog-backdrop${closing ? ' is-closing' : ''}`}>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden anim-scale-in focus:outline-none"
+        className="dialog-panel relative w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden focus:outline-none"
       >
         <div className="h-1.5 w-full bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500" />
         <div className="p-6 text-center">
           <div className="flex items-center justify-between mb-4">
             <h3 id={titleId} className="text-lg font-extrabold text-slate-900 dark:text-white">Código QR</h3>
-            <button onClick={onClose} aria-label="Cerrar QR" className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
+            <button onClick={handleClose} aria-label="Cerrar QR" className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
           </div>
           {qr.token ? (
             <div className="w-56 h-56 mx-auto rounded-2xl border-2 border-teal-100 dark:border-teal-500/30 bg-white p-3 flex items-center justify-center">
@@ -656,7 +663,7 @@ function QrModal({ qr, onClose }: { qr: { token: string; codigo: string }; onClo
           )}
           <p className="mt-4 text-sm font-bold text-slate-700 dark:text-slate-200">Código: <span className="font-mono text-teal-600 dark:text-teal-400">{qr.codigo}</span></p>
           <p className="mt-1 text-[11px] text-slate-400 font-medium break-all">{qrValue}</p>
-          <button onClick={onClose} className="mt-5 w-full px-4 py-3 text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 rounded-xl shadow-lg shadow-teal-500/25">Cerrar</button>
+          <button onClick={handleClose} className="mt-5 w-full px-4 py-3 text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 rounded-xl shadow-lg shadow-teal-500/25">Cerrar</button>
         </div>
       </div>
     </div>

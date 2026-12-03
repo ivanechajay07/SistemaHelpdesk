@@ -436,6 +436,201 @@ html.dark body {
   .bell-badge-pop { animation: none; }
 }
 
+/* ===== Checkbox con tick que gira (flip tick) ===== */
+.flip-checkbox {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  --flip-from: #2563eb;
+  --flip-to: #0ea5e9;
+  --flip-shadow: rgba(37, 99, 235, 0.32);
+}
+
+.flip-checkbox-sky {
+  --flip-from: #0284c7;
+  --flip-to: #38bdf8;
+  --flip-shadow: rgba(2, 132, 199, 0.32);
+}
+
+.flip-checkbox-teal {
+  --flip-from: #0d9488;
+  --flip-to: #2dd4bf;
+  --flip-shadow: rgba(13, 148, 136, 0.32);
+}
+
+.flip-checkbox-emerald {
+  --flip-from: #059669;
+  --flip-to: #34d399;
+  --flip-shadow: rgba(5, 150, 105, 0.32);
+}
+
+.flip-checkbox-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.flip-checkbox-box {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  perspective: 60px;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 220ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark .flip-checkbox-box {
+  background: #1e293b;
+  border-color: #475569;
+}
+
+.flip-checkbox-input:checked + .flip-checkbox-box {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--flip-from), var(--flip-to));
+  box-shadow: 0 4px 12px var(--flip-shadow);
+}
+
+.flip-checkbox-tick {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: rotateX(-92deg) scale(0.6);
+  transform-origin: 50% 55%;
+  backface-visibility: hidden;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 140ms ease;
+}
+
+.flip-checkbox-input:checked + .flip-checkbox-box .flip-checkbox-tick {
+  opacity: 1;
+  transform: rotateX(0deg) scale(1);
+}
+
+.flip-checkbox-input:focus-visible + .flip-checkbox-box {
+  outline: 2px solid rgba(59, 130, 246, 0.55);
+  outline-offset: 2px;
+}
+
+.flip-checkbox-input:active + .flip-checkbox-box {
+  transform: scale(0.9);
+}
+
+.flip-checkbox-input:disabled + .flip-checkbox-box {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-checkbox-box,
+  .flip-checkbox-tick { transition: none; }
+}
+
+/* ===== Diálogos: aparecen desde 72% con sobreimpulso y se encogen al cerrar ===== */
+.dialog-backdrop {
+  animation: dialogBackdropIn 220ms ease both;
+}
+
+.dialog-backdrop.is-closing {
+  animation: dialogBackdropOut 190ms ease both;
+}
+
+.dialog-panel {
+  animation: dialogPopIn 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: center;
+}
+
+.dialog-backdrop.is-closing .dialog-panel {
+  animation: dialogPopOut 190ms cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+@keyframes dialogBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialogBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes dialogPopIn {
+  0% { opacity: 0; transform: scale(0.72) translateY(10px); }
+  58% { opacity: 1; transform: scale(1.035) translateY(-2px); }
+  80% { transform: scale(0.995) translateY(1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes dialogPopOut {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.72) translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop,
+  .dialog-backdrop.is-closing,
+  .dialog-panel,
+  .dialog-backdrop.is-closing .dialog-panel { animation: none; }
+}
+
+/* ===== Sidebar: borde elástico que se abomba y ondula ===== */
+.sidebar-rubber-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  z-index: 5;
+  width: 14px;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
+  box-shadow: 6px 0 18px rgba(15, 23, 42, 0.14);
+  transform-origin: left center;
+}
+
+.dark .sidebar-rubber-edge {
+  background: linear-gradient(90deg, rgba(2, 6, 23, 0), rgba(2, 6, 23, 0.96));
+  box-shadow: 6px 0 20px rgba(0, 0, 0, 0.5);
+}
+
+.sidebar-rubber-edge.is-active {
+  animation: sidebarRubberEdge 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sidebarRubberEdge {
+  0% { opacity: 0; transform: scaleX(0.25) scaleY(0.94); }
+  16% { opacity: 0.95; transform: scaleX(1.7) scaleY(1.01); }
+  36% { transform: scaleX(2.3) scaleY(0.965); }
+  54% { transform: scaleX(1.35) scaleY(1.02); }
+  70% { transform: scaleX(1.55) scaleY(0.985); }
+  84% { transform: scaleX(0.92) scaleY(1.005); }
+  100% { opacity: 0; transform: scaleX(0.6) scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-rubber-edge { display: none; }
+}
+
 /* ===== Cambio de tema: cortina con sol/luna ===== */
 .theme-curtain {
   position: fixed;

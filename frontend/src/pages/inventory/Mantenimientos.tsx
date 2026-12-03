@@ -26,12 +26,22 @@ export default function Mantenimientos() {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [detalle, setDetalle] = useState<any>(null);
+  const [detalleClosing, setDetalleClosing] = useState(false);
   const detalleTitleId = useId();
+
+  const closeDetalle = () => {
+    if (detalleClosing) return;
+    setDetalleClosing(true);
+    window.setTimeout(() => {
+      setDetalle(null);
+      setDetalleClosing(false);
+    }, 190);
+  };
 
   useEffect(() => {
     if (!detalle) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDetalle(null);
+      if (event.key === 'Escape') closeDetalle();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -342,13 +352,13 @@ export default function Mantenimientos() {
       </FormModal>
 
       {detalle && (
-        <div className="modal-safe fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 anim-fade-in">
+        <div className={`modal-safe fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/70 backdrop-blur-md p-3 dialog-backdrop${detalleClosing ? ' is-closing' : ''}`}>
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby={detalleTitleId}
             tabIndex={-1}
-            className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden anim-scale-in focus:outline-none"
+            className="dialog-panel relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden focus:outline-none"
           >
             <div className="h-1.5 w-full bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500" />
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
@@ -361,7 +371,7 @@ export default function Mantenimientos() {
                   <p className="text-xs text-slate-400 font-medium truncate">{detalle.activoCodigo} — {detalle.activoNombre}</p>
                 </div>
               </div>
-              <button onClick={() => setDetalle(null)} aria-label="Cerrar informe" className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><X className="w-5 h-5" /></button>
+              <button onClick={closeDetalle} aria-label="Cerrar informe" className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
@@ -403,7 +413,7 @@ export default function Mantenimientos() {
             </div>
             <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-between gap-2">
               <button onClick={() => exportInformePdf(detalle)} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-rose-500 to-red-600 rounded-xl shadow-lg shadow-rose-500/25 hover:-translate-y-0.5 active:scale-95 transition-all"><FileDown className="w-4 h-4" /> Descargar informe</button>
-              <button onClick={() => setDetalle(null)} className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 rounded-xl shadow-lg shadow-teal-500/25 active:scale-95 transition-all">Cerrar</button>
+              <button onClick={closeDetalle} className="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 rounded-xl shadow-lg shadow-teal-500/25 active:scale-95 transition-all">Cerrar</button>
             </div>
           </div>
         </div>

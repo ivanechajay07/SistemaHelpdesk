@@ -175,7 +175,7 @@ export default function DatePicker({
             ref={popoverRef}
             role="dialog"
             aria-label="Seleccionar fecha"
-            className="fixed z-[999] w-[19rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl ring-1 ring-slate-900/5 anim-scale-in dark:border-slate-700 dark:bg-slate-900"
+            className="dialog-panel fixed z-[999] w-[19rem] max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl ring-1 ring-slate-900/5 dark:border-slate-700 dark:bg-slate-900"
             style={{ top: position.top, left: position.left }}
           >
             <div className="mb-3 flex items-center justify-between">
