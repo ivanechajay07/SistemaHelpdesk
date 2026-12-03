@@ -1734,7 +1734,7 @@ export default function DashboardLayout() {
           ref={contentRef}
           className="app-content-bg flex-1 overflow-auto overscroll-contain p-4 sm:p-6 pb-32 lg:pb-6"
         >
-          <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-center">
+          <div className="pointer-events-none sticky top-0 z-20 flex h-0 items-start justify-center">
             <PullToRefreshIndicator store={pullStore} threshold={threshold} />
           </div>
 
