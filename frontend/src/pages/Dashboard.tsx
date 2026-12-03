@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { Ticket, Clock, CheckCircle, AlertTriangle, Activity, TrendingUp, Users, ArrowUpRight, BarChart3, Award, CalendarDays, Sunrise, Sun, Moon, Boxes, ListTodo, FileText, Plus, PieChart as PieIcon, ChevronDown, ChevronUp } from 'lucide-react';
 import UserAvatar from '../components/ui/UserAvatar';
 import MiniCalendar from '../components/ui/MiniCalendar';
@@ -52,12 +52,18 @@ export default function Dashboard() {
       return false;
     }
   });
+  const advancedRef = useRef<HTMLDivElement>(null);
   const toggleAdvanced = () => setShowAdvanced((prev) => {
     const next = !prev;
     try {
       localStorage.setItem('dashboard_advanced', String(next));
     } catch {
       // almacenamiento no disponible
+    }
+    if (next) {
+      window.setTimeout(() => {
+        advancedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
     }
     return next;
   });
@@ -473,9 +479,11 @@ export default function Dashboard() {
           </div>
         </div>
         <button
+          type="button"
           onClick={toggleAdvanced}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[11px] font-black text-slate-600 dark:text-slate-300 hover:border-blue-300 dark:hover:border-blue-500/40 hover:text-blue-600 dark:hover:text-blue-400 hover:-translate-y-px active:scale-95 transition-all self-start sm:self-auto"
           aria-expanded={showAdvanced}
+          aria-controls="analisis-avanzado"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[11px] font-black text-slate-600 dark:text-slate-300 hover:border-blue-300 dark:hover:border-blue-500/40 hover:text-blue-600 dark:hover:text-blue-400 hover:-translate-y-px active:scale-95 transition-all self-start sm:self-auto"
         >
           {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           {showAdvanced ? 'Ocultar análisis' : 'Ver análisis avanzado'}
@@ -566,7 +574,11 @@ export default function Dashboard() {
 
       {/* ===== Rendimiento de Técnicos: resueltos por mes con filtro por año ===== */}
       {showAdvanced && (
-      <div className="bg-white/85 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-2xl ring-1 ring-slate-900/5 p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow anim-fade-in-up">
+      <div
+        id="analisis-avanzado"
+        ref={advancedRef}
+        className="scroll-mt-24 bg-white/85 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-2xl ring-1 ring-slate-900/5 p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow anim-fade-in-up"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center">
