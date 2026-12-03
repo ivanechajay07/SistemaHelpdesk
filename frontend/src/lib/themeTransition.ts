@@ -1,8 +1,22 @@
 let animando = false;
+let rastreandoPuntero = false;
+let origen = { x: 0, y: 0 };
+
+const rastrearPuntero = () => {
+  if (rastreandoPuntero || typeof document === 'undefined') return;
+  rastreandoPuntero = true;
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      origen = { x: event.clientX, y: event.clientY };
+    },
+    { capture: true, passive: true },
+  );
+};
 
 /**
- * Cambio de tema con efecto de cortina: la nueva apariencia cae desde arriba
- * con el sol/luna, y al cubrir la pantalla se aplica el tema.
+ * Cambio de tema con un revelado circular corporativo desde el punto donde se
+ * hizo clic: la nueva apariencia se expande y luego se funde con la interfaz.
  */
 export function animateThemeSwitch(nextDark: boolean, apply: () => void): void {
   const reduceMotion =
@@ -10,31 +24,31 @@ export function animateThemeSwitch(nextDark: boolean, apply: () => void): void {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (animando) return;
-  if (reduceMotion) {
+  if (reduceMotion || typeof document === 'undefined') {
     apply();
     return;
   }
 
+  rastrearPuntero();
   animando = true;
-  const curtain = document.createElement('div');
-  curtain.className = `theme-curtain ${nextDark ? 'is-dark' : 'is-light'}`;
-  curtain.setAttribute('aria-hidden', 'true');
 
-  const orb = document.createElement('span');
-  orb.className = 'theme-curtain-orb';
-  curtain.appendChild(orb);
-  document.body.appendChild(curtain);
+  const reveal = document.createElement('div');
+  reveal.className = `theme-reveal ${nextDark ? 'is-dark' : 'is-light'}`;
+  reveal.style.setProperty('--reveal-x', `${origen.x}px`);
+  reveal.style.setProperty('--reveal-y', `${origen.y}px`);
+  reveal.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(reveal);
 
-  // Fuerza el reflow para que arranque la transición de la cortina.
-  void curtain.offsetHeight;
-  curtain.classList.add('is-falling');
+  // Fuerza el reflow para que arranque la expansión del círculo.
+  void reveal.offsetHeight;
+  reveal.classList.add('is-expanding');
 
   window.setTimeout(() => {
     apply();
-    curtain.classList.add('is-revealing');
+    reveal.classList.add('is-fading');
     window.setTimeout(() => {
-      curtain.remove();
+      reveal.remove();
       animando = false;
-    }, 620);
+    }, 240);
   }, 470);
 }
