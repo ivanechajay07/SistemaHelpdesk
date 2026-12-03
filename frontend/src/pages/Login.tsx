@@ -713,9 +713,6 @@ export default function Login() {
                         <>
                           <LogIn className="w-4 h-4 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
                           Iniciar Sesión
-                          <span className="ml-1 hidden h-5 items-center rounded-md border border-white/25 bg-white/10 px-1.5 text-[10px] font-black text-white/80 sm:inline-flex">
-                            ↵
-                          </span>
                         </>
                       )}
                     </button>
