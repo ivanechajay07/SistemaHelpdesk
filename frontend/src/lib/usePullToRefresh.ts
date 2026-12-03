@@ -85,6 +85,16 @@ export function usePullToRefresh(
       if (refreshingRef.current || element.scrollTop > 0 || event.touches.length !== 1) {
         return;
       }
+      // Con un diálogo abierto el body bloquea el scroll: no iniciar el gesto.
+      if (document.body.style.overflow === 'hidden') return;
+      // No interferir con modales, formularios ni paneles flotantes abiertos.
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('[role="dialog"], [aria-modal="true"], .modal-safe, [data-no-pull]')
+      ) {
+        return;
+      }
       startY = event.touches[0].clientY;
       startX = event.touches[0].clientX;
       tracking = true;

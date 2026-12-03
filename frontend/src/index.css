@@ -592,122 +592,38 @@ html.dark body {
   .dialog-backdrop.is-closing .dialog-panel { animation: none; }
 }
 
-/* ===== Sidebar: borde elástico que se abomba y ondula ===== */
-.sidebar-rubber-edge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -2px;
-  z-index: 5;
-  width: 14px;
-  pointer-events: none;
-  opacity: 0;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
-  box-shadow: 6px 0 18px rgba(15, 23, 42, 0.14);
-  transform-origin: left center;
-}
-
-.dark .sidebar-rubber-edge {
-  background: linear-gradient(90deg, rgba(2, 6, 23, 0), rgba(2, 6, 23, 0.96));
-  box-shadow: 6px 0 20px rgba(0, 0, 0, 0.5);
-}
-
-.sidebar-rubber-edge.is-active {
-  animation: sidebarRubberEdge 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes sidebarRubberEdge {
-  0% { opacity: 0; transform: scaleX(0.25) scaleY(0.94); }
-  16% { opacity: 0.95; transform: scaleX(1.7) scaleY(1.01); }
-  36% { transform: scaleX(2.3) scaleY(0.965); }
-  54% { transform: scaleX(1.35) scaleY(1.02); }
-  70% { transform: scaleX(1.55) scaleY(0.985); }
-  84% { transform: scaleX(0.92) scaleY(1.005); }
-  100% { opacity: 0; transform: scaleX(0.6) scaleY(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-rubber-edge { display: none; }
-}
-
-/* ===== Cambio de tema: cortina con sol/luna ===== */
-.theme-curtain {
+/* ===== Cambio de tema: revelado corporativo desde el botón ===== */
+.theme-reveal {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  overflow: hidden;
   pointer-events: none;
-  transform: translateY(-100%);
-  transition: transform 470ms cubic-bezier(0.76, 0, 0.24, 1);
-  will-change: transform;
+  opacity: 1;
+  clip-path: circle(0px at var(--reveal-x, 92%) var(--reveal-y, 8%));
+  transition:
+    clip-path 470ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  will-change: clip-path, opacity;
 }
 
-.theme-curtain.is-falling {
-  transform: translateY(0);
+.theme-reveal.is-expanding {
+  clip-path: circle(150vmax at var(--reveal-x, 92%) var(--reveal-y, 8%));
 }
 
-.theme-curtain.is-revealing {
-  transform: translateY(100%);
-  transition-duration: 620ms;
-}
-
-.theme-curtain.is-dark {
-  background: radial-gradient(circle at 50% 20%, #1e3a8a 0%, #0f172a 48%, #020617 100%);
-}
-
-.theme-curtain.is-light {
-  background: radial-gradient(circle at 50% 20%, #ffffff 0%, #f1f5f9 58%, #e2e8f0 100%);
-}
-
-.theme-curtain-orb {
-  position: absolute;
-  top: -150px;
-  left: 50%;
-  width: 124px;
-  height: 124px;
-  border-radius: 9999px;
-  transform: translateX(-50%);
-  animation: themeOrbDrop 1050ms cubic-bezier(0.34, 1.05, 0.64, 1) forwards;
-}
-
-.theme-curtain.is-dark .theme-curtain-orb {
-  background: radial-gradient(circle at 32% 30%, #f8fafc 0%, #e2e8f0 42%, #cbd5e1 68%, #94a3b8 100%);
-  box-shadow: 0 0 70px rgba(226, 232, 240, 0.5), inset -12px -8px 0 rgba(148, 163, 184, 0.35);
-}
-
-.theme-curtain.is-light .theme-curtain-orb {
-  background: radial-gradient(circle at 35% 35%, #fef9c3 0%, #fde047 45%, #f59e0b 100%);
-  box-shadow: 0 0 80px rgba(250, 204, 21, 0.65);
-}
-
-@keyframes themeOrbDrop {
-  0% { transform: translate(-50%, -60px) scale(0.9) rotate(-8deg); opacity: 0; }
-  15% { opacity: 1; }
-  75% { transform: translate(-50%, 44vh) scale(1) rotate(4deg); opacity: 1; }
-  100% { transform: translate(-50%, 48vh) scale(1.02) rotate(6deg); opacity: 0.95; }
-}
-
-.theme-curtain.is-dark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+.theme-reveal.is-fading {
   opacity: 0;
-  animation: themeStars 900ms ease forwards;
-  background-image:
-    radial-gradient(2px 2px at 18% 28%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(1.5px 1.5px at 72% 20%, rgba(255, 255, 255, 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 40% 14%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(2px 2px at 85% 38%, rgba(255, 255, 255, 0.65), transparent),
-    radial-gradient(1.5px 1.5px at 12% 62%, rgba(255, 255, 255, 0.55), transparent);
 }
 
-@keyframes themeStars {
-  to { opacity: 0.9; }
+.theme-reveal.is-dark {
+  background: linear-gradient(135deg, #0b1220 0%, #0f172a 52%, #111827 100%);
+}
+
+.theme-reveal.is-light {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 52%, #eef2f7 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-curtain { display: none; }
+  .theme-reveal { display: none; }
 }
 
 /*

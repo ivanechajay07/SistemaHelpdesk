@@ -43,7 +43,7 @@ export default function PullToRefreshIndicator({
 
   return (
     <div
-      className={`flex flex-col items-center gap-1.5 transition-opacity duration-200 ${
+      className={`flex shrink-0 flex-col items-center gap-1.5 transition-opacity duration-200 ${
         pull > 0 || refreshing ? 'opacity-100' : 'opacity-0'
       }`}
       style={{
@@ -57,9 +57,11 @@ export default function PullToRefreshIndicator({
     >
       <svg
         viewBox="0 0 64 64"
+        width={56}
+        height={56}
         role="img"
         aria-label={label}
-        className={`ptr-indicator h-14 w-14 ${refreshing ? 'ptr-indicator-refreshing' : ''}`}
+        className={`ptr-indicator h-14 w-14 shrink-0 ${refreshing ? 'ptr-indicator-refreshing' : ''}`}
       >
         <defs>
           <clipPath id={clipId}>
