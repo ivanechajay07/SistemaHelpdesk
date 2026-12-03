@@ -69,6 +69,7 @@ import { useProfileImage } from '../lib/hooks';
 import { useIdleLogout } from '../lib/useIdleLogout';
 import { usePullToRefresh } from '../lib/usePullToRefresh';
 import PullToRefreshIndicator from '../components/ui/PullToRefreshIndicator';
+import SwipeToDelete from '../components/ui/SwipeToDelete';
 import { useToast } from '../components/ui/Toast';
 import GlobalSearch from '../components/ui/GlobalSearch';
 
@@ -179,7 +180,7 @@ export default function DashboardLayout() {
 
   const { user, logout, hasPermission, isAdmin, hasRole, token, refreshMe } = useAuthStore();
   const { tickets, fetchTickets } = useTicketStore();
-  const { items: notifications, fetchNotifications, loading: notifLoading } = useNotificationsStore();
+  const { items: notifications, fetchNotifications, loading: notifLoading, dismissNotification } = useNotificationsStore();
   const {
     totalUnread,
     unreadByTicket,
@@ -1421,10 +1422,12 @@ export default function DashboardLayout() {
                         const canManageUsers = hasPermission('USER_MANAGE');
                         const isPending = n.type === 'USER_PENDING' && n.refId != null;
                         return (
-                          <div
+                          <SwipeToDelete
                             key={`${n.type}-${n.refId}-${idx}`}
-                            className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-50 dark:border-slate-800/50 last:border-0 group"
+                            onDelete={() => dismissNotification(n)}
+                            className="border-b border-slate-50 dark:border-slate-800/50 last:border-0"
                           >
+                          <div className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
                             <button
                               onClick={() => handleNotifClick(n)}
                               className="w-full text-left flex items-start gap-3"
@@ -1467,6 +1470,7 @@ export default function DashboardLayout() {
                               </div>
                             )}
                           </div>
+                          </SwipeToDelete>
                         );
                       })
                     )}

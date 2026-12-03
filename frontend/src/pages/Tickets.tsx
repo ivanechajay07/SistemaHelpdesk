@@ -104,6 +104,8 @@ export default function Tickets() {
   const canEdit = isAdmin() || hasPermission('TICKET_EDIT');
   const canDelete = isAdmin() || hasPermission('TICKET_DELETE');
   const canViewAll = hasPermission('TICKET_VIEW_ALL') || isAdmin();
+  // El técnico solo atiende tickets; no puede crearlos.
+  const canCreate = !hasRole('TECNICO') || isAdmin() || hasRole('SUPERVISOR');
   // Personal de soporte: puede editar/resolver tickets. El cliente solo crea y sigue sus tickets.
   const isStaff = canAssign || canViewAll || hasRole('TECNICO') || hasRole('SUPERVISOR');
   // El cliente confirma la solución de sus propios tickets resueltos
@@ -283,15 +285,17 @@ export default function Tickets() {
         subtitle="Administra y resuelve las incidencias reportadas."
         gradient="from-blue-600 via-blue-700 to-slate-800"
       >
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          variant="secondary"
-          size="lg"
-          leftIcon={<Plus className="w-4 h-4" />}
-          className="btn-shine border-0 bg-white text-blue-700 shadow-lg shadow-blue-900/30 hover:bg-blue-50"
-        >
-          Nuevo Ticket
-        </Button>
+        {canCreate && (
+          <Button
+            onClick={() => setIsModalOpen(true)}
+            variant="secondary"
+            size="lg"
+            leftIcon={<Plus className="w-4 h-4" />}
+            className="btn-shine border-0 bg-white text-blue-700 shadow-lg shadow-blue-900/30 hover:bg-blue-50"
+          >
+            Nuevo Ticket
+          </Button>
+        )}
       </PageHeader>
 
       {error && (
@@ -821,7 +825,19 @@ export default function Tickets() {
         />
       )}
 
-      <NewTicketModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      {canCreate && (
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          aria-label="Crear nuevo ticket"
+          className="lg:hidden fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-xl shadow-blue-600/40 active:scale-95 transition-transform"
+          style={{ bottom: 'calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 6.75rem)' }}
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
+
+      {canCreate && <NewTicketModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />}
       <EditTicketModal isOpen={isEditModalOpen} onClose={() => { setIsEditModalOpen(false); setSelectedTicket(null); }} ticket={selectedTicket} />
       <ResolveTicketModal isOpen={isResolveModalOpen} onClose={() => { setIsResolveModalOpen(false); setSelectedTicket(null); }} onSubmit={handleResolveTicket} ticket={selectedTicket} />
       <AssignTicketModal isOpen={isAssignModalOpen} onClose={() => { setIsAssignModalOpen(false); setSelectedTicket(null); }} onAssign={handleAssignTicket} ticketId={selectedTicket?.id || null} currentTecnicoId={selectedTicket?.tecnicoId} />

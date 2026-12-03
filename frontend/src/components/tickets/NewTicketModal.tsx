@@ -97,7 +97,10 @@ export default function NewTicketModal({ isOpen, onClose }: NewTicketModalProps)
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-    ['titulo', 'descripcion', 'subcategoriaId', 'entidad', 'sede'].forEach(key => {
+    const required = ['titulo', 'descripcion', 'subcategoriaId'];
+    // Solo exigir ubicación cuando hay sedes configuradas.
+    if (sedes.length > 0) required.push('entidad', 'sede');
+    required.forEach(key => {
       const error = validateField(key, (formData as any)[key]);
       if (error) newErrors[key] = error;
     });

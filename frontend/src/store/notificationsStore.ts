@@ -13,9 +13,33 @@ interface NotificationsState {
   items: AppNotification[];
   loading: boolean;
   fetchNotifications: () => Promise<void>;
+  dismissNotification: (notification: AppNotification) => void;
   activatePendingUser: (id: number) => Promise<void>;
   rejectPendingUser: (id: number) => Promise<void>;
 }
+
+const DISMISS_KEY = 'notif_dismissed_v1';
+
+const notificationKey = (n: AppNotification) =>
+  `${n.type}:${n.refId ?? ''}:${n.date ?? ''}:${n.title}`;
+
+const loadDismissed = (): string[] => {
+  try {
+    const raw = localStorage.getItem(DISMISS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveDismissed = (keys: string[]) => {
+  try {
+    localStorage.setItem(DISMISS_KEY, JSON.stringify(keys.slice(-300)));
+  } catch {
+    /* almacenamiento lleno o no disponible */
+  }
+};
 
 export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   items: [],
@@ -24,12 +48,20 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
     set({ loading: true });
     try {
       const { data } = await api.get<AppNotification[]>('/notifications');
-      set({ items: data });
+      const dismissed = new Set(loadDismissed());
+      set({ items: data.filter((n) => !dismissed.has(notificationKey(n))) });
     } catch {
       set({ items: [] });
     } finally {
       set({ loading: false });
     }
+  },
+  dismissNotification: (notification) => {
+    const key = notificationKey(notification);
+    const dismissed = loadDismissed().filter((k) => k !== key);
+    dismissed.push(key);
+    saveDismissed(dismissed);
+    set((state) => ({ items: state.items.filter((n) => notificationKey(n) !== key) }));
   },
   activatePendingUser: async (id) => {
     await api.post(`/users/${id}/activate`);
