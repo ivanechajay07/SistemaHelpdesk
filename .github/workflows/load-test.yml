@@ -1,0 +1,29 @@
+name: Carga k6
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'URL base (ej. http://192.168.18.137:5174)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    name: Smoke de carga
+    if: ${{ inputs.base_url != '' || vars.K6_BASE_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ejecutar k6
+        env:
+          BASE_URL: ${{ inputs.base_url || vars.K6_BASE_URL }}
+        run: |
+          docker run --rm -i \
+            -e BASE_URL="$BASE_URL" \
+            -v "$PWD/perf:/perf" \
+            grafana/k6:0.54.0 run /perf/k6/smoke.js
