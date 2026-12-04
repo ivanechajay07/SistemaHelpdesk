@@ -123,7 +123,8 @@ class TicketAuthorizationTest {
         User tecnico = user(15L, "Puchuri", "TECNICO");
         authenticate(tecnico);
 
-        Ticket ticket = ticketAjeno(tecnico.getId() + 1);
+        Ticket ticket = mock(Ticket.class);
+        when(ticket.getTecnico()).thenReturn(user(99L, "otroTecnico", "TECNICO"));
         when(ticketRepository.findById(13L)).thenReturn(Optional.of(ticket));
 
         RuntimeException error = assertThrows(RuntimeException.class,
