@@ -17,6 +17,11 @@ backend/target/
 frontend/dist/
 node_modules/
 
+# Reportes de pruebas y cobertura
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
 # ============================================================
 # Logs
 # ============================================================
